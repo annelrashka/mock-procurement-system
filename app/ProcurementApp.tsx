@@ -47,6 +47,15 @@ type PurchaseRequest = {
 type View = "overview" | "request" | "catalog" | "purchasing";
 type OrderType = "NEW" | "REPEAT";
 
+type RequestGroup = {
+  code: string;
+  requests: PurchaseRequest[];
+  createdAt: string;
+  vesselName: string;
+  priority: PurchaseRequest["priority"];
+  status: PurchaseRequest["status"];
+};
+
 type ShowcaseData = {
   version: number;
   catalog: CatalogItem[];
@@ -302,6 +311,15 @@ function updateLocalRequestStatus(id: number, status: PurchaseRequest["status"])
   return target;
 }
 
+function updateLocalRequestStatuses(ids: number[], status: PurchaseRequest["status"]) {
+  const data = readShowcaseData();
+  const targets = data.requests.filter((entry) => ids.includes(entry.id));
+  if (targets.length !== ids.length) throw new Error("One or more request lines could not be found.");
+  targets.forEach((entry) => { entry.status = status; });
+  writeShowcaseData(data);
+  return targets;
+}
+
 function convertLocalRequest(payload: ConversionPayload) {
   const data = readShowcaseData();
   const target = data.requests.find((entry) => entry.id === payload.requestId);
@@ -331,10 +349,10 @@ function convertLocalRequest(payload: ConversionPayload) {
 }
 
 const navItems: Array<{ id: View; label: string; mark: string }> = [
-  { id: "overview", label: "Overview", mark: "⌂" },
-  { id: "request", label: "Create Request", mark: "+" },
-  { id: "catalog", label: "Master Catalog", mark: "▦" },
-  { id: "purchasing", label: "Purchasing Desk", mark: "✓" },
+  { id: "overview", label: "Dashboard", mark: "⌂" },
+  { id: "request", label: "New request", mark: "+" },
+  { id: "catalog", label: "Parts catalog", mark: "▦" },
+  { id: "purchasing", label: "Approval queue", mark: "✓" },
 ];
 
 const statusLabel = {
@@ -343,6 +361,31 @@ const statusLabel = {
   APPROVED: "Approved",
   REJECTED: "Rejected",
 };
+
+function groupStatus(requests: PurchaseRequest[]): PurchaseRequest["status"] {
+  if (requests.every((item) => item.status === "APPROVED")) return "APPROVED";
+  if (requests.every((item) => item.status === "REJECTED")) return "REJECTED";
+  if (requests.some((item) => item.status === "COORDINATING")) return "COORDINATING";
+  if (requests.some((item) => item.status === "PENDING")) return "PENDING";
+  return requests[0]?.status ?? "PENDING";
+}
+
+function groupRequests(requests: PurchaseRequest[]): RequestGroup[] {
+  const grouped = new Map<string, PurchaseRequest[]>();
+  requests.forEach((request) => {
+    const lines = grouped.get(request.request_code) ?? [];
+    lines.push(request);
+    grouped.set(request.request_code, lines);
+  });
+  return Array.from(grouped.entries()).map<RequestGroup>(([code, lines]) => ({
+    code,
+    requests: lines,
+    createdAt: lines[0].created_at,
+    vesselName: lines[0].vessel_name,
+    priority: lines.some((item) => item.priority === "URGENT") ? "URGENT" : "NORMAL",
+    status: groupStatus(lines),
+  })).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(value));
@@ -407,7 +450,7 @@ export default function ProcurementApp() {
     navigate("overview");
   }
 
-  const pendingCount = requests.filter((item) => item.status === "PENDING").length;
+  const pendingCount = groupRequests(requests.filter((item) => item.status === "PENDING")).length;
   return (
     <div className="app-shell">
       <aside className={`sidebar ${mobileNav ? "is-open" : ""}`}>
@@ -419,7 +462,7 @@ export default function ProcurementApp() {
         <nav aria-label="Primary navigation">
           <p className="nav-eyebrow">WORKSPACE</p>
           {navItems.map((item) => (
-            <button key={item.id} className={`nav-button ${view === item.id ? "active" : ""}`} onClick={() => navigate(item.id)}>
+            <button key={item.id} type="button" aria-current={view === item.id ? "page" : undefined} className={`nav-button ${view === item.id ? "active" : ""}`} onClick={() => navigate(item.id)}>
               <span className="nav-mark">{item.mark}</span>
               <span>{item.label}</span>
               {item.id === "purchasing" && pendingCount > 0 && <em>{pendingCount}</em>}
@@ -443,10 +486,9 @@ export default function ProcurementApp() {
       <main className="main-area">
         <header className="topbar">
           <button className="menu-button" aria-label="Open menu" onClick={() => setMobileNav(true)}>☰</button>
-          <div className="topbar-context"><div className="vessel-chip"><span className="online-dot" /> <small>Active vessel</small><strong>LCT BERLY</strong></div><span className="showcase-badge">MOCKUP · LOCAL</span></div>
+          <div className="topbar-context"><div className="vessel-chip"><span className="online-dot" /> <small>Current workspace</small><strong>LCT BERLY</strong></div><span className="showcase-badge">LOCAL SHOWCASE</span></div>
           <div className="top-actions">
-            <button className="icon-button" aria-label="Notifications">♢<span /></button>
-            <div className="sync-state"><span>✓</span><div><small>Last synced</small><strong>Just now</strong></div></div>
+            <div className="sync-state"><span>✓</span><div><small>Storage</small><strong>Saved locally</strong></div></div>
           </div>
         </header>
 
@@ -465,7 +507,7 @@ export default function ProcurementApp() {
           )}
         </div>
       </main>
-      {toast && <div className="toast" role="status"><span>✓</span>{toast}</div>}
+      {toast && <div className="toast" role="status" aria-live="polite"><span>✓</span>{toast}</div>}
     </div>
   );
 }
@@ -483,46 +525,49 @@ function PageHeading({ eyebrow, title, copy, action }: { eyebrow?: string; title
 }
 
 function Overview({ requests, catalog, onNavigate }: { requests: PurchaseRequest[]; catalog: CatalogItem[]; onNavigate: (view: View) => void }) {
-  const openRequests = requests.filter((item) => item.status === "PENDING" || item.status === "COORDINATING");
-  const approved = requests.filter((item) => item.status === "APPROVED").length;
+  const groups = groupRequests(requests);
+  const openGroups = groups.filter((group) => group.status === "PENDING" || group.status === "COORDINATING");
+  const pendingLines = requests.filter((item) => item.status === "PENDING").length;
+  const coordinatingGroups = groups.filter((group) => group.status === "COORDINATING").length;
+  const approvedGroups = groups.filter((group) => group.status === "APPROVED").length;
   return <>
     <PageHeading
-      eyebrow="SUNDAY, 09 AUGUST 2026"
-      title="Welcome back, Andi."
-      copy="Track every vessel requirement from one place."
-      action={<button className="primary-button" onClick={() => onNavigate("request")}><span>＋</span>Create request</button>}
+      eyebrow="OPERATIONS OVERVIEW"
+      title="Good morning, Andi."
+      copy="Review vessel requirements, validate specifications, and move approved parts to purchasing."
+      action={<button type="button" className="primary-button" onClick={() => onNavigate("request")}><span>＋</span>New request</button>}
     />
 
     <section className="hero-panel">
-      <div className="hero-copy"><span className="mini-label">QUICK ACTION</span><h2>What does the vessel need today?</h2><p>Select a verified catalog item or start coordinating a new part.</p></div>
+      <div className="hero-copy"><span className="mini-label">LCT BERLY · URGENT</span><h2>One requisition, 28 engine spare-part lines</h2><p>MJM/004/07/26 is grouped into a single review so Purchasing can validate the complete vessel requirement without losing line-item detail.</p></div>
       <div className="hero-actions">
-        <button onClick={() => onNavigate("request")}><span className="action-icon repeat">↻</span><div><strong>Repeat order</strong><small>Select a verified part</small></div><b>→</b></button>
-        <button onClick={() => onNavigate("request")}><span className="action-icon new">＋</span><div><strong>New item</strong><small>Coordinate specifications</small></div><b>→</b></button>
+        <button type="button" onClick={() => onNavigate("purchasing")}><span className="action-icon repeat">✓</span><div><strong>Review requisition</strong><small>Validate all 28 lines together</small></div><b>→</b></button>
+        <button type="button" onClick={() => onNavigate("catalog")}><span className="action-icon new">⌕</span><div><strong>Find a verified part</strong><small>Search maker and part number</small></div><b>→</b></button>
       </div>
     </section>
 
     <section className="stats-grid" aria-label="Procurement statistics">
-      <article><span className="stat-icon blue">▤</span><div><small>Active requests</small><strong>{openRequests.length}</strong><p><i>●</i> Requires attention</p></div></article>
-      <article><span className="stat-icon amber">◌</span><div><small>In coordination</small><strong>{requests.filter((x) => x.status === "COORDINATING").length}</strong><p>Awaiting specification confirmation</p></div></article>
-      <article><span className="stat-icon green">✓</span><div><small>Approved this month</small><strong>{approved}</strong><p>Ready for PO processing</p></div></article>
-      <article><span className="stat-icon violet">▦</span><div><small>Verified parts</small><strong>{catalog.reduce((sum, item) => sum + item.variants.length, 0)}</strong><p>Available in the master catalog</p></div></article>
+      <article><span className="stat-icon blue">▤</span><div><small>Active requisitions</small><strong>{openGroups.length}</strong><p>Grouped by request number</p></div></article>
+      <article><span className="stat-icon amber">!</span><div><small>Lines awaiting approval</small><strong>{pendingLines}</strong><p>Includes the LCT BERLY batch</p></div></article>
+      <article><span className="stat-icon green">✓</span><div><small>Approved requisitions</small><strong>{approvedGroups}</strong><p>Ready for PO processing</p></div></article>
+      <article><span className="stat-icon violet">⌁</span><div><small>Needs coordination</small><strong>{coordinatingGroups}</strong><p>Specifications still incomplete</p></div></article>
     </section>
 
     <section className="split-layout">
       <div className="panel request-list-panel">
-        <div className="panel-heading"><div><h3>Latest requests</h3><p>Recent vessel procurement activity</p></div><button className="text-button" onClick={() => onNavigate("purchasing")}>View all <span>→</span></button></div>
-        {requests.length === 0 ? <EmptyRequests onCreate={() => onNavigate("request")} /> : (
+        <div className="panel-heading"><div><h3>Recent requisitions</h3><p>Requests are grouped by requisition number</p></div><button type="button" className="text-button" onClick={() => onNavigate("purchasing")}>Open queue <span>→</span></button></div>
+        {groups.length === 0 ? <EmptyRequests onCreate={() => onNavigate("request")} /> : (
           <div className="request-list">
-            {requests.slice(0, 4).map((request) => <RequestRow key={request.id} request={request} />)}
+            {groups.slice(0, 5).map((group) => <RequestRow key={group.code} group={group} />)}
           </div>
         )}
       </div>
       <div className="panel catalog-spotlight">
-        <div className="panel-heading"><div><h3>Popular catalog items</h3><p>Frequently requested parts</p></div><button className="text-button" onClick={() => onNavigate("catalog")}>Open catalog</button></div>
+        <div className="panel-heading"><div><h3>Catalog coverage</h3><p>{catalog.reduce((sum, item) => sum + item.variants.length, 0)} verified specifications</p></div><button type="button" className="text-button" onClick={() => onNavigate("catalog")}>Browse all</button></div>
         <div className="spotlight-stack">
           {catalog.slice(0, 3).map((item, index) => <article key={item.id}>
             <div className={`part-thumb tone-${index}`} style={{ backgroundImage: `url(${item.variants[0]?.imageUrl})` }}><span>{item.itemCode}</span></div>
-            <div><strong>{item.itemName}</strong><small>{item.variants.length} specifications available</small></div><span>›</span>
+            <div><strong>{item.itemName}</strong><small>{item.variants[0]?.brand} · {item.variants[0]?.partNumber}</small></div><span>›</span>
           </article>)}
         </div>
       </div>
@@ -534,12 +579,13 @@ function EmptyRequests({ onCreate }: { onCreate: () => void }) {
   return <div className="empty-state"><span>▤</span><strong>No requests yet</strong><p>Your latest requests will appear here.</p><button onClick={onCreate}>Create the first request</button></div>;
 }
 
-function RequestRow({ request }: { request: PurchaseRequest }) {
-  const title = request.order_type === "NEW" ? request.new_item_name : request.item_name;
+function RequestRow({ group }: { group: RequestGroup }) {
+  const first = group.requests[0];
+  const title = group.requests.length > 1 ? `${group.requests.length} engine spare-part lines` : first.order_type === "NEW" ? first.new_item_name : first.item_name;
   return <article className="request-row">
-    <div className={`request-type ${request.order_type === "NEW" ? "new" : "repeat"}`}>{request.order_type === "NEW" ? "+" : "↻"}</div>
-    <div className="request-main"><strong>{title}</strong><small>{request.request_code} · {request.vessel_name}</small></div>
-    <div className="request-meta"><span className={`status ${request.status.toLowerCase()}`}>{statusLabel[request.status]}</span><small>{formatDate(request.created_at)}</small></div>
+    <div className={`request-type ${first.order_type === "NEW" ? "new" : "repeat"}`}>{group.requests.length > 1 ? group.requests.length : first.order_type === "NEW" ? "+" : "↻"}</div>
+    <div className="request-main"><strong>{title}</strong><small>{group.code} · {group.vesselName}</small></div>
+    <div className="request-meta"><span className={`status ${group.status.toLowerCase()}`}>{statusLabel[group.status]}</span><small>{formatDate(group.createdAt)}</small></div>
   </article>;
 }
 
@@ -592,11 +638,11 @@ function RequestForm({ catalog, onSubmitted }: { catalog: CatalogItem[]; onSubmi
     <form className="request-form" onSubmit={submit}>
       <section className="form-panel">
         <div className="section-heading"><span>1</span><div><h2>Select the order type</h2><p>The next steps will adapt to your selection.</p></div></div>
-        <div className="order-type-grid">
-          <button type="button" className={orderType === "REPEAT" ? "selected" : ""} onClick={() => setOrderType("REPEAT")}>
+        <div className="order-type-grid" role="group" aria-label="Order type">
+          <button type="button" aria-pressed={orderType === "REPEAT"} className={orderType === "REPEAT" ? "selected" : ""} onClick={() => setOrderType("REPEAT")}>
             <span className="radio-ring"><i /></span><div className="choice-icon">↻</div><strong>Repeat order</strong><p>The part is already available and verified in the master catalog.</p><small>Faster process</small>
           </button>
-          <button type="button" className={orderType === "NEW" ? "selected" : ""} onClick={() => setOrderType("NEW")}>
+          <button type="button" aria-pressed={orderType === "NEW"} className={orderType === "NEW" ? "selected" : ""} onClick={() => setOrderType("NEW")}>
             <span className="radio-ring"><i /></span><div className="choice-icon orange">＋</div><strong>New item</strong><p>The part is not yet available and requires specification coordination.</p><small>Coordination required</small>
           </button>
         </div>
@@ -632,7 +678,7 @@ function RequestForm({ catalog, onSubmitted }: { catalog: CatalogItem[]; onSubmi
           <label className="full-field">Additional notes<textarea name="notes" rows={4} placeholder="Add the installation location, fault symptoms, or other important information…" /></label>
         </div>
       </section>
-      {formError && <div className="form-error">! {formError}</div>}
+      {formError && <div className="form-error" role="alert">! {formError}</div>}
       <div className="form-submit"><p><span>✓</span> The Purchasing Office can review this information.</p><button className="primary-button" disabled={submitting}>{submitting ? "Submitting…" : "Submit request"}<span>→</span></button></div>
     </form>
   </>;
@@ -646,25 +692,41 @@ function CatalogView({ catalog }: { catalog: CatalogItem[] }) {
     const matchesQuery = `${item.itemName} ${item.itemCode} ${item.variants.map((v) => `${v.brand} ${v.partNumber}`).join(" ")}`.toLowerCase().includes(query.toLowerCase());
     return matchesQuery && (category === "All categories" || item.category === category);
   }), [catalog, query, category]);
+  const rows = filtered.flatMap((item) => item.variants.map((variant) => ({ item, variant })));
   return <>
-    <PageHeading eyebrow="MASTER DATA" title="Verified parts catalog" copy="A single specification reference to prevent purchasing errors." action={<div className="catalog-count"><strong>{catalog.reduce((sum, x) => sum + x.variants.length, 0)}</strong><span>Verified parts</span></div>} />
-    <div className="catalog-toolbar"><label className="search-field"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, brand, or part number…" /></label><select value={category} onChange={(e) => setCategory(e.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select></div>
-    <div className="catalog-grid">
-      {filtered.flatMap((item) => item.variants.map((variant) => <article className="catalog-card" key={variant.id}>
-        <div className="catalog-image" style={{ backgroundImage: `url(${variant.imageUrl})` }}><span>{item.itemCode}</span><em>✓ Verified</em></div>
-        <div className="catalog-card-copy"><p>{item.category}</p><h2>{item.itemName}</h2><div className="brand-line"><strong>{variant.brand}</strong><span>{variant.partNumber}</span></div><dl><div><dt>Dimensions</dt><dd>{variant.dimensions}</dd></div><div><dt>Specifications</dt><dd>{variant.specifications}</dd></div></dl></div>
-      </article>))}
-    </div>
-    {filtered.length === 0 && <div className="empty-state catalog-empty"><span>⌕</span><strong>No parts found</strong><p>Try another keyword or category.</p></div>}
+    <PageHeading eyebrow="MASTER DATA" title="Verified parts catalog" copy="Search technical references by item name, maker, code, or part number." action={<div className="catalog-count"><strong>{catalog.reduce((sum, x) => sum + x.variants.length, 0)}</strong><span>Verified specifications</span></div>} />
+    <section className="catalog-surface" aria-label="Parts catalog">
+      <div className="catalog-toolbar">
+        <label className="search-field"><span aria-hidden="true">⌕</span><span className="sr-only">Search parts catalog</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search item, maker, or part number" /></label>
+        <label className="category-filter"><span className="sr-only">Filter by category</span><select value={category} onChange={(e) => setCategory(e.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select></label>
+        <span className="results-count" aria-live="polite">{rows.length} {rows.length === 1 ? "result" : "results"}</span>
+      </div>
+      {rows.length > 0 ? <div className="catalog-table-wrap">
+        <table className="catalog-table">
+          <thead><tr><th scope="col">Part</th><th scope="col">Maker</th><th scope="col">Part / standard no.</th><th scope="col">Dimensions</th><th scope="col">Unit</th><th scope="col"><span className="sr-only">Verification</span></th></tr></thead>
+          <tbody>{rows.map(({ item, variant }) => <tr key={variant.id}>
+            <td><div className="table-part"><div className="table-thumb" style={{ backgroundImage: `url(${variant.imageUrl})` }} /><div><strong>{item.itemName}</strong><small>{item.itemCode} · {item.category}</small></div></div></td>
+            <td><strong className="maker-name">{variant.brand}</strong></td>
+            <td><code>{variant.partNumber}</code></td>
+            <td><span>{variant.dimensions}</span><small className="table-spec">{variant.specifications}</small></td>
+            <td>{variant.unit}</td>
+            <td><span className="verified-badge">✓ Verified</span></td>
+          </tr>)}</tbody>
+        </table>
+      </div> : <div className="empty-state catalog-empty"><span>⌕</span><strong>No parts found</strong><p>Try another keyword or category.</p></div>}
+    </section>
   </>;
 }
 
 function PurchasingView({ requests, onUpdated }: { requests: PurchaseRequest[]; onUpdated: (message: string) => void }) {
   const [filter, setFilter] = useState("ACTIVE");
   const [busyId, setBusyId] = useState<number | null>(null);
+  const [busyGroup, setBusyGroup] = useState<string | null>(null);
   const [convertId, setConvertId] = useState<number | null>(null);
+  const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
   const visible = requests.filter((item) => filter === "ALL" || (filter === "ACTIVE" ? ["PENDING", "COORDINATING"].includes(item.status) : item.status === filter));
+  const visibleGroups = groupRequests(visible);
 
   async function updateStatus(id: number, status: string) {
     setBusyId(id);
@@ -679,28 +741,85 @@ function PurchasingView({ requests, onUpdated }: { requests: PurchaseRequest[]; 
     }
   }
 
+  async function updateGroupStatus(code: string, ids: number[], status: PurchaseRequest["status"]) {
+    setBusyGroup(code);
+    setActionError("");
+    try {
+      updateLocalRequestStatuses(ids, status);
+      onUpdated(`${code} was updated for ${ids.length} line ${ids.length === 1 ? "item" : "items"}.`);
+    } catch (caught) {
+      setActionError(caught instanceof Error ? caught.message : "Unable to update the requisition.");
+    } finally {
+      setBusyGroup(null);
+    }
+  }
+
   return <>
-    <PageHeading eyebrow="PURCHASING OFFICE" title="Request queue" copy="Validate specifications and send the correct part to the PO process." action={<div className="queue-summary"><span><i className="amber-dot" />{requests.filter((x) => x.status === "COORDINATING").length} coordinating</span><span><i className="blue-dot" />{requests.filter((x) => x.status === "PENDING").length} pending</span></div>} />
-    <div className="filter-tabs">{[["ACTIVE", "Active"], ["PENDING", "Pending"], ["COORDINATING", "Coordinating"], ["APPROVED", "Approved"], ["ALL", "All"]].map(([value, label]) => <button key={value} className={filter === value ? "active" : ""} onClick={() => setFilter(value)}>{label}</button>)}</div>
+    <PageHeading eyebrow="PURCHASING OFFICE" title="Approval queue" copy="Review complete requisitions, validate line-item specifications, and release approved parts to the PO process." action={<div className="queue-summary"><span><i className="amber-dot" />{groupRequests(requests.filter((x) => x.status === "COORDINATING")).length} coordinating</span><span><i className="blue-dot" />{groupRequests(requests.filter((x) => x.status === "PENDING")).length} pending</span></div>} />
+    <div className="filter-tabs" role="tablist" aria-label="Filter approval queue">{[["ACTIVE", "Active"], ["PENDING", "Pending"], ["COORDINATING", "Coordinating"], ["APPROVED", "Approved"], ["ALL", "All"]].map(([value, label]) => <button type="button" role="tab" aria-selected={filter === value} key={value} className={filter === value ? "active" : ""} onClick={() => setFilter(value)}>{label}</button>)}</div>
     <div className="purchasing-list">
-      {actionError && <div className="form-error">! {actionError}</div>}
-      {visible.map((request) => <article className="purchase-ticket" key={request.id}>
-        <div className="ticket-head"><div><span className={`status ${request.status.toLowerCase()}`}>{statusLabel[request.status]}</span>{request.priority === "URGENT" && <span className="urgent-badge">Urgent</span>}<small>{request.request_code}</small></div><time>{formatDate(request.created_at)}</time></div>
-        <div className="ticket-content">
-          <div className={`ticket-visual ${request.order_type.toLowerCase()}`} style={request.image_url ? { backgroundImage: `url(${request.image_url})` } : undefined}><span>{request.order_type === "NEW" ? "+" : "↻"}</span></div>
-          <div className="ticket-main"><p>{request.order_type === "NEW" ? "NEW ITEM" : "REPEAT ORDER"}</p><h2>{request.order_type === "NEW" ? request.new_item_name : request.item_name}</h2>{request.order_type === "REPEAT" ? <div className="ticket-spec"><span>{request.brand}</span><strong>{request.part_number}</strong><small>{request.dimensions}</small></div> : <div className="pic-contact"><span>☎</span><div><small>Coordination PIC</small><strong>{request.contact_person} · {request.contact_phone}</strong></div></div>}<p className="ticket-note">{request.notes || "No additional notes."}</p></div>
-          <dl className="ticket-details"><div><dt>Vessel / Site</dt><dd>{request.vessel_name}</dd></div><div><dt>Quantity</dt><dd>{request.quantity} {request.unit ?? "pcs"}</dd></div><div><dt>Required</dt><dd>{request.needed_by ? formatDate(request.needed_by) : "—"}</dd></div></dl>
-        </div>
-        <div className="ticket-actions">
-          {request.status !== "REJECTED" && request.status !== "APPROVED" && <button className="reject-button" disabled={busyId === request.id} onClick={() => updateStatus(request.id, "REJECTED")}>Reject</button>}
-          {request.order_type === "NEW" && request.status === "COORDINATING" && <button className="secondary-button" disabled={busyId === request.id} onClick={() => setConvertId(convertId === request.id ? null : request.id)}>{convertId === request.id ? "Close form" : "Complete specifications"}</button>}
-          {request.status === "PENDING" && <button className="primary-button" disabled={busyId === request.id} onClick={() => updateStatus(request.id, "APPROVED")}>{busyId === request.id ? "Processing…" : "Approve & send to PO"}<span>→</span></button>}
-        </div>
-        {convertId === request.id && <ConversionForm request={request} onCancel={() => setConvertId(null)} onConverted={() => { setConvertId(null); onUpdated(`${request.new_item_name} was added to the Master Catalog and is ready for PO review.`); }} />}
-      </article>)}
-      {visible.length === 0 && <div className="empty-state purchase-empty"><span>✓</span><strong>This queue is clear</strong><p>There are no requests with this status.</p></div>}
+      {actionError && <div className="form-error" role="alert">! {actionError}</div>}
+      {visibleGroups.map((group) => group.requests.length > 1 ? <BulkRequestCard
+        key={group.code}
+        group={group}
+        expanded={expandedGroup === group.code}
+        busy={busyGroup === group.code}
+        onToggle={() => setExpandedGroup(expandedGroup === group.code ? null : group.code)}
+        onUpdate={(ids, status) => updateGroupStatus(group.code, ids, status)}
+      /> : <SingleRequestCard
+        key={group.code}
+        request={group.requests[0]}
+        busy={busyId === group.requests[0].id}
+        converting={convertId === group.requests[0].id}
+        onUpdate={(status) => updateStatus(group.requests[0].id, status)}
+        onToggleConvert={() => setConvertId(convertId === group.requests[0].id ? null : group.requests[0].id)}
+        onConverted={() => { setConvertId(null); onUpdated(`${group.requests[0].new_item_name} was added to the Master Catalog and is ready for PO review.`); }}
+      />)}
+      {visibleGroups.length === 0 && <div className="empty-state purchase-empty"><span>✓</span><strong>This queue is clear</strong><p>There are no requisitions with this status.</p></div>}
     </div>
   </>;
+}
+
+function BulkRequestCard({ group, expanded, busy, onToggle, onUpdate }: { group: RequestGroup; expanded: boolean; busy: boolean; onToggle: () => void; onUpdate: (ids: number[], status: PurchaseRequest["status"]) => void }) {
+  const shown = expanded ? group.requests : group.requests.slice(0, 6);
+  const pendingIds = group.requests.filter((item) => item.status === "PENDING").map((item) => item.id);
+  const activeIds = group.requests.filter((item) => item.status === "PENDING" || item.status === "COORDINATING").map((item) => item.id);
+  const totalQuantity = group.requests.reduce((sum, item) => sum + item.quantity, 0);
+  return <article className="purchase-ticket bulk-ticket">
+    <div className="ticket-head"><div><span className={`status ${group.status.toLowerCase()}`}>{statusLabel[group.status]}</span>{group.priority === "URGENT" && <span className="urgent-badge">Urgent</span>}<small>{group.code}</small></div><time>{formatDate(group.createdAt)}</time></div>
+    <div className="batch-overview">
+      <div className="batch-icon">▤</div>
+      <div><p>ENGINE DEPARTMENT · JAKARTA</p><h2>Engine spare-parts requisition</h2><span>{group.requests.length} line items · {totalQuantity} total units · {group.vesselName}</span></div>
+      <div className="batch-source"><small>Source</small><strong>Scanned vessel form</strong></div>
+    </div>
+    <div className="batch-table-wrap">
+      <table className="batch-table">
+        <thead><tr><th scope="col">Line</th><th scope="col">Item</th><th scope="col">Maker</th><th scope="col">Part / standard no.</th><th scope="col">Qty</th><th scope="col">Status</th></tr></thead>
+        <tbody>{shown.map((request, index) => <tr key={request.id}>
+          <td>{index + 1}</td><td><strong>{request.item_name}</strong><small>{request.dimensions}</small></td><td>{request.brand}</td><td><code>{request.part_number}</code></td><td>{request.quantity} {request.unit ?? "pcs"}</td><td><span className={`status ${request.status.toLowerCase()}`}>{statusLabel[request.status]}</span></td>
+        </tr>)}</tbody>
+      </table>
+    </div>
+    {group.requests.length > 6 && <button type="button" className="show-lines-button" onClick={onToggle}>{expanded ? "Show fewer lines" : `Show all ${group.requests.length} lines`}<span>{expanded ? "↑" : "↓"}</span></button>}
+    {activeIds.length > 0 && <div className="ticket-actions batch-actions"><p>Actions apply to all eligible lines in this view.</p><button type="button" className="reject-button" disabled={busy} onClick={() => onUpdate(activeIds, "REJECTED")}>Reject eligible lines</button>{pendingIds.length > 0 && <button type="button" className="primary-button" disabled={busy} onClick={() => onUpdate(pendingIds, "APPROVED")}>{busy ? "Processing…" : `Approve ${pendingIds.length} lines`}<span>→</span></button>}</div>}
+  </article>;
+}
+
+function SingleRequestCard({ request, busy, converting, onUpdate, onToggleConvert, onConverted }: { request: PurchaseRequest; busy: boolean; converting: boolean; onUpdate: (status: PurchaseRequest["status"]) => void; onToggleConvert: () => void; onConverted: () => void }) {
+  return <article className="purchase-ticket">
+    <div className="ticket-head"><div><span className={`status ${request.status.toLowerCase()}`}>{statusLabel[request.status]}</span>{request.priority === "URGENT" && <span className="urgent-badge">Urgent</span>}<small>{request.request_code}</small></div><time>{formatDate(request.created_at)}</time></div>
+    <div className="ticket-content">
+      <div className={`ticket-visual ${request.order_type.toLowerCase()}`} style={request.image_url ? { backgroundImage: `url(${request.image_url})` } : undefined}><span>{request.order_type === "NEW" ? "+" : "↻"}</span></div>
+      <div className="ticket-main"><p>{request.order_type === "NEW" ? "NEW ITEM" : "REPEAT ORDER"}</p><h2>{request.order_type === "NEW" ? request.new_item_name : request.item_name}</h2>{request.order_type === "REPEAT" ? <div className="ticket-spec"><span>{request.brand}</span><strong>{request.part_number}</strong><small>{request.dimensions}</small></div> : <div className="pic-contact"><span>☎</span><div><small>Coordination PIC</small><strong>{request.contact_person} · {request.contact_phone}</strong></div></div>}<p className="ticket-note">{request.notes || "No additional notes."}</p></div>
+      <dl className="ticket-details"><div><dt>Vessel / Site</dt><dd>{request.vessel_name}</dd></div><div><dt>Quantity</dt><dd>{request.quantity} {request.unit ?? "pcs"}</dd></div><div><dt>Required</dt><dd>{request.needed_by ? formatDate(request.needed_by) : "Not specified"}</dd></div></dl>
+    </div>
+    <div className="ticket-actions">
+      {request.status !== "REJECTED" && request.status !== "APPROVED" && <button type="button" className="reject-button" disabled={busy} onClick={() => onUpdate("REJECTED")}>Reject</button>}
+      {request.order_type === "NEW" && request.status === "COORDINATING" && <button type="button" className="secondary-button" disabled={busy} onClick={onToggleConvert}>{converting ? "Close form" : "Complete specifications"}</button>}
+      {request.status === "PENDING" && <button type="button" className="primary-button" disabled={busy} onClick={() => onUpdate("APPROVED")}>{busy ? "Processing…" : "Approve & send to PO"}<span>→</span></button>}
+    </div>
+    {converting && <ConversionForm request={request} onCancel={onToggleConvert} onConverted={onConverted} />}
+  </article>;
 }
 
 function ConversionForm({ request, onCancel, onConverted }: { request: PurchaseRequest; onCancel: () => void; onConverted: () => void }) {

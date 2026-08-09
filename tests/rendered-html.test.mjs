@@ -10,14 +10,16 @@ test("ships the Nautica Procure application shell", async () => {
   ]);
   assert.match(page, /Nautica Procure/);
   assert.match(app, /Master Catalog/);
-  assert.match(app, /Purchasing Desk/);
+  assert.match(app, /Approval queue/);
   assert.match(app, /localStorage/);
   assert.match(app, /dummyCatalog/);
   assert.match(app, /MJM\/004\/07\/26/);
   assert.match(app, /LCT BERLY/);
   assert.match(app, /210-H03-004/);
   assert.match(app, /G210-10-600/);
-  assert.match(css, /--navy:\s*#0d1f3c/);
+  assert.match(app, /BulkRequestCard/);
+  assert.match(app, /catalog-table/);
+  assert.match(css, /--navy-950:\s*#07182f/);
   assert.doesNotMatch(`${page}\n${app}`, /codex-preview|Your site is taking shape|react-loading-skeleton/i);
 });
 
