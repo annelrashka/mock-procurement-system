@@ -294,12 +294,15 @@ export default function ProcurementApp() {
   }
 
   useEffect(() => {
-    loadData();
+    const initialLoad = window.setTimeout(loadData, 0);
     const syncTabs = (event: StorageEvent) => {
       if (event.key === SHOWCASE_STORAGE_KEY) loadData();
     };
     window.addEventListener("storage", syncTabs);
-    return () => window.removeEventListener("storage", syncTabs);
+    return () => {
+      window.clearTimeout(initialLoad);
+      window.removeEventListener("storage", syncTabs);
+    };
   }, []);
 
   function navigate(next: View) {
@@ -564,7 +567,7 @@ function CatalogView({ catalog }: { catalog: CatalogItem[] }) {
     <PageHeading eyebrow="MASTER DATA" title="Verified parts catalog" copy="A single specification reference to prevent purchasing errors." action={<div className="catalog-count"><strong>{catalog.reduce((sum, x) => sum + x.variants.length, 0)}</strong><span>Verified parts</span></div>} />
     <div className="catalog-toolbar"><label className="search-field"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, brand, or part number…" /></label><select value={category} onChange={(e) => setCategory(e.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select></div>
     <div className="catalog-grid">
-      {filtered.flatMap((item, itemIndex) => item.variants.map((variant) => <article className="catalog-card" key={variant.id}>
+      {filtered.flatMap((item) => item.variants.map((variant) => <article className="catalog-card" key={variant.id}>
         <div className="catalog-image" style={{ backgroundImage: `url(${variant.imageUrl})` }}><span>{item.itemCode}</span><em>✓ Verified</em></div>
         <div className="catalog-card-copy"><p>{item.category}</p><h2>{item.itemName}</h2><div className="brand-line"><strong>{variant.brand}</strong><span>{variant.partNumber}</span></div><dl><div><dt>Dimensions</dt><dd>{variant.dimensions}</dd></div><div><dt>Specifications</dt><dd>{variant.specifications}</dd></div></dl></div>
       </article>))}

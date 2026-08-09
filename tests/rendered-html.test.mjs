@@ -1,8 +1,6 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
 import test from "node:test";
-
-const templateRoot = new URL("../", import.meta.url);
 
 test("ships the Nautica Procure application shell", async () => {
   const [page, app, css] = await Promise.all([
@@ -20,7 +18,7 @@ test("ships the Nautica Procure application shell", async () => {
 });
 
 test("ships product metadata and social preview", async () => {
-  const [layout, page, packageJson, socialCard] = await Promise.all([
+  const [layout, page, packageJsonSource, socialCard] = await Promise.all([
     readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../package.json", import.meta.url), "utf8"),
@@ -28,10 +26,21 @@ test("ships product metadata and social preview", async () => {
   ]);
   assert.match(layout, /Nautica Procure/);
   assert.match(page, /ProcurementApp/);
-  assert.doesNotMatch(packageJson, /react-loading-skeleton/);
+  assert.doesNotMatch(packageJsonSource, /react-loading-skeleton/);
   assert.ok(socialCard.byteLength > 100_000);
   assert.equal(new Uint8Array(socialCard.subarray(0, 8)).join(","), "137,80,78,71,13,10,26,10");
-  const hosting = JSON.parse(await readFile(new URL("../.openai/hosting.json", import.meta.url), "utf8"));
-  assert.equal(hosting.d1, null);
-  assert.ok(templateRoot);
+});
+
+test("uses the native Next.js build expected by Vercel", async () => {
+  const [packageJsonSource, vercelSource] = await Promise.all([
+    readFile(new URL("../package.json", import.meta.url), "utf8"),
+    readFile(new URL("../vercel.json", import.meta.url), "utf8"),
+  ]);
+  const packageJson = JSON.parse(packageJsonSource);
+  const vercel = JSON.parse(vercelSource);
+
+  assert.equal(packageJson.scripts.build, "next build");
+  assert.equal(vercel.framework, "nextjs");
+  assert.equal(vercel.buildCommand, "npm run build");
+  await access(new URL("../.next/routes-manifest.json", import.meta.url));
 });
