@@ -75,7 +75,7 @@ type ConversionPayload = {
   imageUrl: FormDataEntryValue | null;
 };
 
-const SHOWCASE_STORAGE_KEY = "nautica-procure-showcase-v2";
+const SHOWCASE_STORAGE_KEY = "nautica-procure-showcase-v3";
 const DEFAULT_PART_IMAGE = "https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?auto=format&fit=crop&w=900&q=82";
 
 const dummyCatalog: CatalogItem[] = [
@@ -92,7 +92,7 @@ const dummyCatalog: CatalogItem[] = [
   {
     id: 2,
     itemCode: "ENG-002",
-    itemName: "Filter Oli Mesin Induk",
+    itemName: "Main Engine Oil Filter",
     category: "Engine & Propulsion",
     variants: [
       { id: 201, brand: "Caterpillar", partNumber: "1R-0716", dimensions: "H 230 mm × OD 110 mm", specifications: "Advanced efficiency engine oil filter", imageUrl: "https://images.unsplash.com/photo-1632823471565-1ecdf5c6d7f1?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
@@ -140,17 +140,17 @@ const dummyCatalog: CatalogItem[] = [
 ];
 
 const dummyRequests: PurchaseRequest[] = [
-  { id: 1, request_code: "PR-260809-A1B2", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 101, new_item_name: null, contact_person: null, contact_phone: null, notes: "Penggantian saat docking terjadwal.", quantity: 2, needed_by: "2026-08-16", priority: "NORMAL", status: "PENDING", created_at: "2026-08-09T08:15:00+07:00", item_name: "Impeller Water Pump", item_code: "ENG-001", brand: "Jabsco", part_number: "6730-0001", image_url: dummyCatalog[0].variants[0].imageUrl, dimensions: "Ø 51 mm × 22 mm" },
-  { id: 2, request_code: "PR-260808-C3D4", vessel_name: "KM Samudra Jaya", order_type: "NEW", variant_id: null, new_item_name: "Sea Water Pump Main Engine", contact_person: "Budi Santoso / KKM", contact_phone: "+62 812 4400 8821", notes: "Pompa bocor pada mechanical seal. Foto nameplate tersedia.", quantity: 1, needed_by: "2026-08-12", priority: "URGENT", status: "COORDINATING", created_at: "2026-08-08T14:30:00+07:00", item_name: null, item_code: null, brand: null, part_number: null, image_url: null, dimensions: null },
-  { id: 3, request_code: "PR-260807-E5F6", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 201, new_item_name: null, contact_person: null, contact_phone: null, notes: "Persediaan service 1.000 jam.", quantity: 4, needed_by: "2026-08-18", priority: "NORMAL", status: "APPROVED", created_at: "2026-08-07T10:00:00+07:00", item_name: "Filter Oli Mesin Induk", item_code: "ENG-002", brand: "Caterpillar", part_number: "1R-0716", image_url: dummyCatalog[1].variants[0].imageUrl, dimensions: "H 230 mm × OD 110 mm" },
-  { id: 4, request_code: "PR-260806-G7H8", vessel_name: "KM Nusantara 05", order_type: "REPEAT", variant_id: 301, new_item_name: null, contact_person: null, contact_phone: null, notes: "Ditemukan kandungan air pada bowl filter lama.", quantity: 6, needed_by: "2026-08-15", priority: "URGENT", status: "PENDING", created_at: "2026-08-06T09:20:00+07:00", item_name: "Fuel Filter Water Separator", item_code: "FUE-001", brand: "Racor", part_number: "R90T", image_url: dummyCatalog[2].variants[0].imageUrl, dimensions: "H 290 mm × OD 120 mm" },
-  { id: 5, request_code: "PR-260805-J9K2", vessel_name: "KM Samudra Jaya", order_type: "NEW", variant_id: null, new_item_name: "Pressure Gauge Gearbox", contact_person: "Dimas / Masinis II", contact_phone: "+62 813 7781 2045", notes: "Range gauge lama tidak terbaca. Mohon koordinasi koneksi ulir.", quantity: 2, needed_by: "2026-08-20", priority: "NORMAL", status: "COORDINATING", created_at: "2026-08-05T16:45:00+07:00", item_name: null, item_code: null, brand: null, part_number: null, image_url: null, dimensions: null },
-  { id: 6, request_code: "PR-260804-L3M4", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 501, new_item_name: null, contact_person: null, contact_phone: null, notes: "Lampu starboard redup dan housing retak.", quantity: 1, needed_by: "2026-08-11", priority: "NORMAL", status: "APPROVED", created_at: "2026-08-04T11:10:00+07:00", item_name: "Navigation Light LED", item_code: "ELC-007", brand: "Aqua Signal", part_number: "AS-34-STBD", image_url: dummyCatalog[4].variants[0].imageUrl, dimensions: "Ø 90 mm × H 105 mm" },
-  { id: 7, request_code: "PR-260802-N5P6", vessel_name: "KM Nusantara 05", order_type: "REPEAT", variant_id: 601, new_item_name: null, contact_person: null, contact_phone: null, notes: "Penggantian unit yang melewati masa inspeksi.", quantity: 3, needed_by: "2026-08-09", priority: "NORMAL", status: "REJECTED", created_at: "2026-08-02T13:00:00+07:00", item_name: "Portable Fire Extinguisher", item_code: "SAF-003", brand: "Servvo", part_number: "DCP-6KG", image_url: dummyCatalog[5].variants[0].imageUrl, dimensions: "H 520 mm × Ø 160 mm" },
+  { id: 1, request_code: "PR-260809-A1B2", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 101, new_item_name: null, contact_person: null, contact_phone: null, notes: "Replacement scheduled for the next docking period.", quantity: 2, needed_by: "2026-08-16", priority: "NORMAL", status: "PENDING", created_at: "2026-08-09T08:15:00+07:00", item_name: "Impeller Water Pump", item_code: "ENG-001", brand: "Jabsco", part_number: "6730-0001", image_url: dummyCatalog[0].variants[0].imageUrl, dimensions: "Ø 51 mm × 22 mm" },
+  { id: 2, request_code: "PR-260808-C3D4", vessel_name: "KM Samudra Jaya", order_type: "NEW", variant_id: null, new_item_name: "Main Engine Sea Water Pump", contact_person: "Budi Santoso / Chief Engineer", contact_phone: "+62 812 4400 8821", notes: "The mechanical seal is leaking. A nameplate photo is available.", quantity: 1, needed_by: "2026-08-12", priority: "URGENT", status: "COORDINATING", created_at: "2026-08-08T14:30:00+07:00", item_name: null, item_code: null, brand: null, part_number: null, image_url: null, dimensions: null },
+  { id: 3, request_code: "PR-260807-E5F6", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 201, new_item_name: null, contact_person: null, contact_phone: null, notes: "Stock for the 1,000-hour service.", quantity: 4, needed_by: "2026-08-18", priority: "NORMAL", status: "APPROVED", created_at: "2026-08-07T10:00:00+07:00", item_name: "Main Engine Oil Filter", item_code: "ENG-002", brand: "Caterpillar", part_number: "1R-0716", image_url: dummyCatalog[1].variants[0].imageUrl, dimensions: "H 230 mm × OD 110 mm" },
+  { id: 4, request_code: "PR-260806-G7H8", vessel_name: "KM Nusantara 05", order_type: "REPEAT", variant_id: 301, new_item_name: null, contact_person: null, contact_phone: null, notes: "Water was found in the existing filter bowl.", quantity: 6, needed_by: "2026-08-15", priority: "URGENT", status: "PENDING", created_at: "2026-08-06T09:20:00+07:00", item_name: "Fuel Filter Water Separator", item_code: "FUE-001", brand: "Racor", part_number: "R90T", image_url: dummyCatalog[2].variants[0].imageUrl, dimensions: "H 290 mm × OD 120 mm" },
+  { id: 5, request_code: "PR-260805-J9K2", vessel_name: "KM Samudra Jaya", order_type: "NEW", variant_id: null, new_item_name: "Gearbox Pressure Gauge", contact_person: "Dimas / Second Engineer", contact_phone: "+62 813 7781 2045", notes: "The old gauge range is unreadable. Please confirm the thread connection.", quantity: 2, needed_by: "2026-08-20", priority: "NORMAL", status: "COORDINATING", created_at: "2026-08-05T16:45:00+07:00", item_name: null, item_code: null, brand: null, part_number: null, image_url: null, dimensions: null },
+  { id: 6, request_code: "PR-260804-L3M4", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 501, new_item_name: null, contact_person: null, contact_phone: null, notes: "The starboard light is dim and the housing is cracked.", quantity: 1, needed_by: "2026-08-11", priority: "NORMAL", status: "APPROVED", created_at: "2026-08-04T11:10:00+07:00", item_name: "Navigation Light LED", item_code: "ELC-007", brand: "Aqua Signal", part_number: "AS-34-STBD", image_url: dummyCatalog[4].variants[0].imageUrl, dimensions: "Ø 90 mm × H 105 mm" },
+  { id: 7, request_code: "PR-260802-N5P6", vessel_name: "KM Nusantara 05", order_type: "REPEAT", variant_id: 601, new_item_name: null, contact_person: null, contact_phone: null, notes: "Replace units that have passed their inspection date.", quantity: 3, needed_by: "2026-08-09", priority: "NORMAL", status: "REJECTED", created_at: "2026-08-02T13:00:00+07:00", item_name: "Portable Fire Extinguisher", item_code: "SAF-003", brand: "Servvo", part_number: "DCP-6KG", image_url: dummyCatalog[5].variants[0].imageUrl, dimensions: "H 520 mm × Ø 160 mm" },
 ];
 
 function freshDummyData(): ShowcaseData {
-  return JSON.parse(JSON.stringify({ version: 2, catalog: dummyCatalog, requests: dummyRequests })) as ShowcaseData;
+  return JSON.parse(JSON.stringify({ version: 3, catalog: dummyCatalog, requests: dummyRequests })) as ShowcaseData;
 }
 
 function readShowcaseData(): ShowcaseData {
@@ -161,7 +161,7 @@ function readShowcaseData(): ShowcaseData {
     return seeded;
   }
   const parsed = JSON.parse(stored) as ShowcaseData;
-  if (parsed.version !== 2 || !Array.isArray(parsed.catalog) || !Array.isArray(parsed.requests)) {
+  if (parsed.version !== 3 || !Array.isArray(parsed.catalog) || !Array.isArray(parsed.requests)) {
     const seeded = freshDummyData();
     window.localStorage.setItem(SHOWCASE_STORAGE_KEY, JSON.stringify(seeded));
     return seeded;
@@ -213,7 +213,7 @@ function createLocalRequest(payload: NewRequestPayload) {
 function updateLocalRequestStatus(id: number, status: PurchaseRequest["status"]) {
   const data = readShowcaseData();
   const target = data.requests.find((entry) => entry.id === id);
-  if (!target) throw new Error("Permintaan tidak ditemukan.");
+  if (!target) throw new Error("Request not found.");
   target.status = status;
   writeShowcaseData(data);
   return target;
@@ -222,9 +222,9 @@ function updateLocalRequestStatus(id: number, status: PurchaseRequest["status"])
 function convertLocalRequest(payload: ConversionPayload) {
   const data = readShowcaseData();
   const target = data.requests.find((entry) => entry.id === payload.requestId);
-  if (!target || target.order_type !== "NEW" || !target.new_item_name) throw new Error("Permintaan tidak dapat dikonversi.");
+  if (!target || target.order_type !== "NEW" || !target.new_item_name) throw new Error("This request cannot be converted.");
   const partNumber = cleanLocalValue(payload.partNumber).toUpperCase();
-  if (data.catalog.some((item) => item.variants.some((variant) => variant.partNumber.toUpperCase() === partNumber))) throw new Error("Part number sudah ada di Katalog Master.");
+  if (data.catalog.some((item) => item.variants.some((variant) => variant.partNumber.toUpperCase() === partNumber))) throw new Error("This part number already exists in the Master Catalog.");
 
   let item = data.catalog.find((entry) => entry.itemName.toLowerCase() === target.new_item_name?.toLowerCase());
   if (!item) {
@@ -248,21 +248,21 @@ function convertLocalRequest(payload: ConversionPayload) {
 }
 
 const navItems: Array<{ id: View; label: string; mark: string }> = [
-  { id: "overview", label: "Ringkasan", mark: "⌂" },
-  { id: "request", label: "Buat Permintaan", mark: "+" },
-  { id: "catalog", label: "Katalog Master", mark: "▦" },
-  { id: "purchasing", label: "Meja Purchasing", mark: "✓" },
+  { id: "overview", label: "Overview", mark: "⌂" },
+  { id: "request", label: "Create Request", mark: "+" },
+  { id: "catalog", label: "Master Catalog", mark: "▦" },
+  { id: "purchasing", label: "Purchasing Desk", mark: "✓" },
 ];
 
 const statusLabel = {
-  PENDING: "Menunggu",
-  COORDINATING: "Koordinasi",
-  APPROVED: "Disetujui",
-  REJECTED: "Ditolak",
+  PENDING: "Pending",
+  COORDINATING: "Coordinating",
+  APPROVED: "Approved",
+  REJECTED: "Rejected",
 };
 
 function formatDate(value: string) {
-  return new Intl.DateTimeFormat("id-ID", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(value));
+  return new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(value));
 }
 
 function todayForInput(days = 0) {
@@ -287,7 +287,7 @@ export default function ProcurementApp() {
       setRequests(data.requests);
       setError("");
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Data belum dapat dimuat.");
+      setError(caught instanceof Error ? caught.message : "Unable to load data.");
     } finally {
       setLoading(false);
     }
@@ -314,10 +314,10 @@ export default function ProcurementApp() {
   }
 
   function resetDemo() {
-    if (!window.confirm("Reset seluruh perubahan dan kembalikan data dummy awal?")) return;
+    if (!window.confirm("Reset all changes and restore the original demo data?")) return;
     window.localStorage.removeItem(SHOWCASE_STORAGE_KEY);
     loadData();
-    announce("Data mockup dikembalikan ke kondisi awal.");
+    announce("The showcase data has been restored to its original state.");
     navigate("overview");
   }
 
@@ -330,7 +330,7 @@ export default function ProcurementApp() {
           <div><strong>Nautica</strong><small>Procure</small></div>
         </div>
 
-        <nav aria-label="Navigasi utama">
+        <nav aria-label="Primary navigation">
           <p className="nav-eyebrow">WORKSPACE</p>
           {navItems.map((item) => (
             <button key={item.id} className={`nav-button ${view === item.id ? "active" : ""}`} onClick={() => navigate(item.id)}>
@@ -343,7 +343,7 @@ export default function ProcurementApp() {
 
         <div className="sidebar-help">
           <span className="help-dot">↺</span>
-          <div><strong>Mode showcase</strong><p>Data tersimpan di browser ini</p><button type="button" onClick={resetDemo}>Reset data demo</button></div>
+          <div><strong>Showcase mode</strong><p>Data is stored in this browser</p><button type="button" onClick={resetDemo}>Reset demo data</button></div>
         </div>
         <div className="profile-card">
           <div className="avatar">AR</div>
@@ -352,15 +352,15 @@ export default function ProcurementApp() {
         </div>
       </aside>
 
-      {mobileNav && <button className="nav-backdrop" aria-label="Tutup menu" onClick={() => setMobileNav(false)} />}
+      {mobileNav && <button className="nav-backdrop" aria-label="Close menu" onClick={() => setMobileNav(false)} />}
 
       <main className="main-area">
         <header className="topbar">
-          <button className="menu-button" aria-label="Buka menu" onClick={() => setMobileNav(true)}>☰</button>
-          <div className="topbar-context"><div className="vessel-chip"><span className="online-dot" /> <small>Kapal aktif</small><strong>KM Bahari 01</strong></div><span className="showcase-badge">MOCKUP · LOCAL</span></div>
+          <button className="menu-button" aria-label="Open menu" onClick={() => setMobileNav(true)}>☰</button>
+          <div className="topbar-context"><div className="vessel-chip"><span className="online-dot" /> <small>Active vessel</small><strong>KM Bahari 01</strong></div><span className="showcase-badge">MOCKUP · LOCAL</span></div>
           <div className="top-actions">
-            <button className="icon-button" aria-label="Notifikasi">♢<span /></button>
-            <div className="sync-state"><span>✓</span><div><small>Sinkronisasi terakhir</small><strong>Baru saja</strong></div></div>
+            <button className="icon-button" aria-label="Notifications">♢<span /></button>
+            <div className="sync-state"><span>✓</span><div><small>Last synced</small><strong>Just now</strong></div></div>
           </div>
         </header>
 
@@ -385,11 +385,11 @@ export default function ProcurementApp() {
 }
 
 function LoadingState() {
-  return <div className="loading-state"><div className="loader" /><strong>Menyiapkan ruang kerja</strong><p>Memuat katalog dan permintaan terbaru…</p></div>;
+  return <div className="loading-state"><div className="loader" /><strong>Preparing your workspace</strong><p>Loading the catalog and latest requests…</p></div>;
 }
 
 function ErrorState({ message, retry }: { message: string; retry: () => void }) {
-  return <div className="error-state"><span>!</span><h2>Data belum dapat dimuat</h2><p>{message}</p><button className="primary-button" onClick={retry}>Coba lagi</button></div>;
+  return <div className="error-state"><span>!</span><h2>Unable to load data</h2><p>{message}</p><button className="primary-button" onClick={retry}>Try again</button></div>;
 }
 
 function PageHeading({ eyebrow, title, copy, action }: { eyebrow?: string; title: string; copy: string; action?: React.ReactNode }) {
@@ -401,30 +401,30 @@ function Overview({ requests, catalog, onNavigate }: { requests: PurchaseRequest
   const approved = requests.filter((item) => item.status === "APPROVED").length;
   return <>
     <PageHeading
-      eyebrow="MINGGU, 09 AGUSTUS 2026"
-      title="Selamat datang kembali, Andi."
-      copy="Semua kebutuhan teknis kapal, terpantau dari satu tempat."
-      action={<button className="primary-button" onClick={() => onNavigate("request")}><span>＋</span>Buat permintaan</button>}
+      eyebrow="SUNDAY, 09 AUGUST 2026"
+      title="Welcome back, Andi."
+      copy="Track every vessel requirement from one place."
+      action={<button className="primary-button" onClick={() => onNavigate("request")}><span>＋</span>Create request</button>}
     />
 
     <section className="hero-panel">
-      <div className="hero-copy"><span className="mini-label">QUICK ACTION</span><h2>Apa yang kapal butuhkan hari ini?</h2><p>Pilih barang terverifikasi dari katalog atau mulai koordinasi untuk part baru.</p></div>
+      <div className="hero-copy"><span className="mini-label">QUICK ACTION</span><h2>What does the vessel need today?</h2><p>Select a verified catalog item or start coordinating a new part.</p></div>
       <div className="hero-actions">
-        <button onClick={() => onNavigate("request")}><span className="action-icon repeat">↻</span><div><strong>Repeat order</strong><small>Pilih part terverifikasi</small></div><b>→</b></button>
-        <button onClick={() => onNavigate("request")}><span className="action-icon new">＋</span><div><strong>Barang baru</strong><small>Koordinasikan spesifikasi</small></div><b>→</b></button>
+        <button onClick={() => onNavigate("request")}><span className="action-icon repeat">↻</span><div><strong>Repeat order</strong><small>Select a verified part</small></div><b>→</b></button>
+        <button onClick={() => onNavigate("request")}><span className="action-icon new">＋</span><div><strong>New item</strong><small>Coordinate specifications</small></div><b>→</b></button>
       </div>
     </section>
 
-    <section className="stats-grid" aria-label="Statistik procurement">
-      <article><span className="stat-icon blue">▤</span><div><small>Permintaan aktif</small><strong>{openRequests.length}</strong><p><i>●</i> Perlu dipantau</p></div></article>
-      <article><span className="stat-icon amber">◌</span><div><small>Dalam koordinasi</small><strong>{requests.filter((x) => x.status === "COORDINATING").length}</strong><p>Menunggu konfirmasi specs</p></div></article>
-      <article><span className="stat-icon green">✓</span><div><small>Disetujui bulan ini</small><strong>{approved}</strong><p>Siap diproses ke PO</p></div></article>
-      <article><span className="stat-icon violet">▦</span><div><small>Part terverifikasi</small><strong>{catalog.reduce((sum, item) => sum + item.variants.length, 0)}</strong><p>Dalam katalog master</p></div></article>
+    <section className="stats-grid" aria-label="Procurement statistics">
+      <article><span className="stat-icon blue">▤</span><div><small>Active requests</small><strong>{openRequests.length}</strong><p><i>●</i> Requires attention</p></div></article>
+      <article><span className="stat-icon amber">◌</span><div><small>In coordination</small><strong>{requests.filter((x) => x.status === "COORDINATING").length}</strong><p>Awaiting specification confirmation</p></div></article>
+      <article><span className="stat-icon green">✓</span><div><small>Approved this month</small><strong>{approved}</strong><p>Ready for PO processing</p></div></article>
+      <article><span className="stat-icon violet">▦</span><div><small>Verified parts</small><strong>{catalog.reduce((sum, item) => sum + item.variants.length, 0)}</strong><p>Available in the master catalog</p></div></article>
     </section>
 
     <section className="split-layout">
       <div className="panel request-list-panel">
-        <div className="panel-heading"><div><h3>Permintaan terbaru</h3><p>Update aktivitas pengadaan kapal</p></div><button className="text-button" onClick={() => onNavigate("purchasing")}>Lihat semua <span>→</span></button></div>
+        <div className="panel-heading"><div><h3>Latest requests</h3><p>Recent vessel procurement activity</p></div><button className="text-button" onClick={() => onNavigate("purchasing")}>View all <span>→</span></button></div>
         {requests.length === 0 ? <EmptyRequests onCreate={() => onNavigate("request")} /> : (
           <div className="request-list">
             {requests.slice(0, 4).map((request) => <RequestRow key={request.id} request={request} />)}
@@ -432,11 +432,11 @@ function Overview({ requests, catalog, onNavigate }: { requests: PurchaseRequest
         )}
       </div>
       <div className="panel catalog-spotlight">
-        <div className="panel-heading"><div><h3>Katalog populer</h3><p>Part yang sering diminta</p></div><button className="text-button" onClick={() => onNavigate("catalog")}>Buka katalog</button></div>
+        <div className="panel-heading"><div><h3>Popular catalog items</h3><p>Frequently requested parts</p></div><button className="text-button" onClick={() => onNavigate("catalog")}>Open catalog</button></div>
         <div className="spotlight-stack">
           {catalog.slice(0, 3).map((item, index) => <article key={item.id}>
             <div className={`part-thumb tone-${index}`} style={{ backgroundImage: `url(${item.variants[0]?.imageUrl})` }}><span>{item.itemCode}</span></div>
-            <div><strong>{item.itemName}</strong><small>{item.variants.length} spesifikasi tersedia</small></div><span>›</span>
+            <div><strong>{item.itemName}</strong><small>{item.variants.length} specifications available</small></div><span>›</span>
           </article>)}
         </div>
       </div>
@@ -445,7 +445,7 @@ function Overview({ requests, catalog, onNavigate }: { requests: PurchaseRequest
 }
 
 function EmptyRequests({ onCreate }: { onCreate: () => void }) {
-  return <div className="empty-state"><span>▤</span><strong>Belum ada permintaan</strong><p>Permintaan terbaru akan muncul di sini.</p><button onClick={onCreate}>Buat permintaan pertama</button></div>;
+  return <div className="empty-state"><span>▤</span><strong>No requests yet</strong><p>Your latest requests will appear here.</p><button onClick={onCreate}>Create the first request</button></div>;
 }
 
 function RequestRow({ request }: { request: PurchaseRequest }) {
@@ -493,83 +493,83 @@ function RequestForm({ catalog, onSubmitted }: { catalog: CatalogItem[]; onSubmi
     };
     try {
       const result = createLocalRequest(payload);
-      onSubmitted(`Permintaan ${result.request_code} berhasil disimpan di browser.`);
+      onSubmitted(`Request ${result.request_code} was saved in this browser.`);
     } catch (caught) {
-      setFormError(caught instanceof Error ? caught.message : "Permintaan gagal dikirim.");
+      setFormError(caught instanceof Error ? caught.message : "Unable to submit the request.");
     } finally {
       setSubmitting(false);
     }
   }
 
   return <>
-    <PageHeading eyebrow="PERMINTAAN BARANG" title="Buat permintaan baru" copy="Lengkapi kebutuhan kapal. Purchasing akan menerima tiket secara otomatis." />
+    <PageHeading eyebrow="PURCHASE REQUEST" title="Create a new request" copy="Enter the vessel requirement. Purchasing will receive the ticket automatically." />
     <form className="request-form" onSubmit={submit}>
       <section className="form-panel">
-        <div className="section-heading"><span>1</span><div><h2>Pilih tipe pemesanan</h2><p>Alur berikutnya akan menyesuaikan dengan pilihan Anda.</p></div></div>
+        <div className="section-heading"><span>1</span><div><h2>Select the order type</h2><p>The next steps will adapt to your selection.</p></div></div>
         <div className="order-type-grid">
           <button type="button" className={orderType === "REPEAT" ? "selected" : ""} onClick={() => setOrderType("REPEAT")}>
-            <span className="radio-ring"><i /></span><div className="choice-icon">↻</div><strong>Repeat order</strong><p>Part sudah tersedia dan terverifikasi di katalog master.</p><small>Proses lebih cepat</small>
+            <span className="radio-ring"><i /></span><div className="choice-icon">↻</div><strong>Repeat order</strong><p>The part is already available and verified in the master catalog.</p><small>Faster process</small>
           </button>
           <button type="button" className={orderType === "NEW" ? "selected" : ""} onClick={() => setOrderType("NEW")}>
-            <span className="radio-ring"><i /></span><div className="choice-icon orange">＋</div><strong>Barang baru</strong><p>Part belum tersedia dan membutuhkan koordinasi spesifikasi.</p><small>Butuh koordinasi</small>
+            <span className="radio-ring"><i /></span><div className="choice-icon orange">＋</div><strong>New item</strong><p>The part is not yet available and requires specification coordination.</p><small>Coordination required</small>
           </button>
         </div>
       </section>
 
       <section className="form-panel">
-        <div className="section-heading"><span>2</span><div><h2>{orderType === "REPEAT" ? "Pilih part dari katalog" : "Detail barang baru"}</h2><p>{orderType === "REPEAT" ? "Pastikan foto, part number, dan dimensi sesuai." : "Berikan informasi awal agar purchasing dapat menghubungi PIC."}</p></div></div>
+        <div className="section-heading"><span>2</span><div><h2>{orderType === "REPEAT" ? "Select a catalog part" : "New item details"}</h2><p>{orderType === "REPEAT" ? "Confirm that the photo, part number, and dimensions match." : "Provide enough information for purchasing to contact the vessel PIC."}</p></div></div>
         {orderType === "REPEAT" ? <div className="repeat-form-grid">
           <div className="fields-stack">
-            <label>Nama barang<select value={itemId} onChange={(event) => changeItem(event.target.value)} required>{catalog.map((item) => <option key={item.id} value={item.id}>{item.itemName}</option>)}</select></label>
-            <label>Merk & part number<select value={variantId} onChange={(event) => setVariantId(Number(event.target.value))} required>{selectedItem?.variants.map((variant) => <option key={variant.id} value={variant.id}>{variant.brand} — {variant.partNumber}</option>)}</select></label>
-            <p className="field-note"><span>i</span> Hanya part terverifikasi yang dapat dipilih untuk repeat order.</p>
+            <label>Item name<select value={itemId} onChange={(event) => changeItem(event.target.value)} required>{catalog.map((item) => <option key={item.id} value={item.id}>{item.itemName}</option>)}</select></label>
+            <label>Brand & part number<select value={variantId} onChange={(event) => setVariantId(Number(event.target.value))} required>{selectedItem?.variants.map((variant) => <option key={variant.id} value={variant.id}>{variant.brand} — {variant.partNumber}</option>)}</select></label>
+            <p className="field-note"><span>i</span> Only verified parts can be selected for repeat orders.</p>
           </div>
           {selectedVariant && <article className="variant-preview">
-            <div className="preview-image" style={{ backgroundImage: `url(${selectedVariant.imageUrl})` }}><span>Foto referensi</span></div>
-            <div className="preview-copy"><small>{selectedItem?.itemCode}</small><h3>{selectedItem?.itemName}</h3><div><span>Merk<strong>{selectedVariant.brand}</strong></span><span>Part number<strong>{selectedVariant.partNumber}</strong></span><span>Dimensi<strong>{selectedVariant.dimensions}</strong></span><span>Unit<strong>{selectedVariant.unit}</strong></span></div><p>✓ Spesifikasi terverifikasi purchasing</p></div>
+            <div className="preview-image" style={{ backgroundImage: `url(${selectedVariant.imageUrl})` }}><span>Reference photo</span></div>
+            <div className="preview-copy"><small>{selectedItem?.itemCode}</small><h3>{selectedItem?.itemName}</h3><div><span>Brand<strong>{selectedVariant.brand}</strong></span><span>Part number<strong>{selectedVariant.partNumber}</strong></span><span>Dimensions<strong>{selectedVariant.dimensions}</strong></span><span>Unit<strong>{selectedVariant.unit}</strong></span></div><p>✓ Specifications verified by purchasing</p></div>
           </article>}
         </div> : <div className="new-item-grid">
-          <label className="full-field">Nama / deskripsi barang<input name="newItemName" required placeholder="Contoh: Sea Water Pump Main Engine" /></label>
-          <label>Nama PIC kapal<input name="contactPerson" required placeholder="Nama KKM / Masinis 1" /></label>
-          <label>No. HP / WhatsApp<input name="contactPhone" required placeholder="Contoh: +62 812 3456 7890" /></label>
-          <div className="coordination-note full-field"><span>☎</span><div><strong>Purchasing akan menghubungi PIC</strong><p>Siapkan foto barang, nameplate, serta ukuran untuk mempercepat validasi part number.</p></div></div>
+          <label className="full-field">Item name / description<input name="newItemName" required placeholder="Example: Main Engine Sea Water Pump" /></label>
+          <label>Vessel PIC<input name="contactPerson" required placeholder="Chief Engineer / First Engineer" /></label>
+          <label>Phone / WhatsApp<input name="contactPhone" required placeholder="Example: +62 812 3456 7890" /></label>
+          <div className="coordination-note full-field"><span>☎</span><div><strong>Purchasing will contact the PIC</strong><p>Prepare item photos, the nameplate, and dimensions to speed up part-number validation.</p></div></div>
         </div>}
       </section>
 
       <section className="form-panel">
-        <div className="section-heading"><span>3</span><div><h2>Detail kebutuhan</h2><p>Tentukan jumlah, tanggal dibutuhkan, dan tingkat urgensi.</p></div></div>
+        <div className="section-heading"><span>3</span><div><h2>Requirement details</h2><p>Set the quantity, required date, and priority.</p></div></div>
         <div className="details-grid">
-          <label>Nama kapal / site<input name="vesselName" defaultValue="KM Bahari 01" required /></label>
-          <label>Jumlah<input name="quantity" type="number" min="1" defaultValue="1" required /></label>
-          <label>Tanggal dibutuhkan<input name="neededBy" type="date" min={todayForInput()} defaultValue={todayForInput(7)} /></label>
-          <label>Prioritas<select name="priority" defaultValue="NORMAL"><option value="NORMAL">Normal</option><option value="URGENT">Urgent — operasional terhambat</option></select></label>
-          <label className="full-field">Catatan tambahan<textarea name="notes" rows={4} placeholder="Tambahkan lokasi penggunaan, gejala kerusakan, atau informasi penting lainnya…" /></label>
+          <label>Vessel / site name<input name="vesselName" defaultValue="KM Bahari 01" required /></label>
+          <label>Quantity<input name="quantity" type="number" min="1" defaultValue="1" required /></label>
+          <label>Required date<input name="neededBy" type="date" min={todayForInput()} defaultValue={todayForInput(7)} /></label>
+          <label>Priority<select name="priority" defaultValue="NORMAL"><option value="NORMAL">Normal</option><option value="URGENT">Urgent — operations are affected</option></select></label>
+          <label className="full-field">Additional notes<textarea name="notes" rows={4} placeholder="Add the installation location, fault symptoms, or other important information…" /></label>
         </div>
       </section>
       {formError && <div className="form-error">! {formError}</div>}
-      <div className="form-submit"><p><span>✓</span> Data dapat ditinjau kembali oleh Purchasing Office.</p><button className="primary-button" disabled={submitting}>{submitting ? "Mengirim…" : "Kirim permintaan"}<span>→</span></button></div>
+      <div className="form-submit"><p><span>✓</span> The Purchasing Office can review this information.</p><button className="primary-button" disabled={submitting}>{submitting ? "Submitting…" : "Submit request"}<span>→</span></button></div>
     </form>
   </>;
 }
 
 function CatalogView({ catalog }: { catalog: CatalogItem[] }) {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("Semua kategori");
-  const categories = ["Semua kategori", ...Array.from(new Set(catalog.map((item) => item.category)))];
+  const [category, setCategory] = useState("All categories");
+  const categories = ["All categories", ...Array.from(new Set(catalog.map((item) => item.category)))];
   const filtered = useMemo(() => catalog.filter((item) => {
     const matchesQuery = `${item.itemName} ${item.itemCode} ${item.variants.map((v) => `${v.brand} ${v.partNumber}`).join(" ")}`.toLowerCase().includes(query.toLowerCase());
-    return matchesQuery && (category === "Semua kategori" || item.category === category);
+    return matchesQuery && (category === "All categories" || item.category === category);
   }), [catalog, query, category]);
   return <>
-    <PageHeading eyebrow="MASTER DATA" title="Katalog part terverifikasi" copy="Satu referensi spesifikasi untuk mencegah salah pengadaan." action={<div className="catalog-count"><strong>{catalog.reduce((sum, x) => sum + x.variants.length, 0)}</strong><span>Part terverifikasi</span></div>} />
-    <div className="catalog-toolbar"><label className="search-field"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Cari nama, merk, atau part number…" /></label><select value={category} onChange={(e) => setCategory(e.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select></div>
+    <PageHeading eyebrow="MASTER DATA" title="Verified parts catalog" copy="A single specification reference to prevent purchasing errors." action={<div className="catalog-count"><strong>{catalog.reduce((sum, x) => sum + x.variants.length, 0)}</strong><span>Verified parts</span></div>} />
+    <div className="catalog-toolbar"><label className="search-field"><span>⌕</span><input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search by name, brand, or part number…" /></label><select value={category} onChange={(e) => setCategory(e.target.value)}>{categories.map((item) => <option key={item}>{item}</option>)}</select></div>
     <div className="catalog-grid">
       {filtered.flatMap((item, itemIndex) => item.variants.map((variant) => <article className="catalog-card" key={variant.id}>
-        <div className="catalog-image" style={{ backgroundImage: `url(${variant.imageUrl})` }}><span>{item.itemCode}</span><em>✓ Terverifikasi</em></div>
-        <div className="catalog-card-copy"><p>{item.category}</p><h2>{item.itemName}</h2><div className="brand-line"><strong>{variant.brand}</strong><span>{variant.partNumber}</span></div><dl><div><dt>Dimensi</dt><dd>{variant.dimensions}</dd></div><div><dt>Spesifikasi</dt><dd>{variant.specifications}</dd></div></dl></div>
+        <div className="catalog-image" style={{ backgroundImage: `url(${variant.imageUrl})` }}><span>{item.itemCode}</span><em>✓ Verified</em></div>
+        <div className="catalog-card-copy"><p>{item.category}</p><h2>{item.itemName}</h2><div className="brand-line"><strong>{variant.brand}</strong><span>{variant.partNumber}</span></div><dl><div><dt>Dimensions</dt><dd>{variant.dimensions}</dd></div><div><dt>Specifications</dt><dd>{variant.specifications}</dd></div></dl></div>
       </article>))}
     </div>
-    {filtered.length === 0 && <div className="empty-state catalog-empty"><span>⌕</span><strong>Part tidak ditemukan</strong><p>Coba kata kunci atau kategori lain.</p></div>}
+    {filtered.length === 0 && <div className="empty-state catalog-empty"><span>⌕</span><strong>No parts found</strong><p>Try another keyword or category.</p></div>}
   </>;
 }
 
@@ -585,34 +585,34 @@ function PurchasingView({ requests, onUpdated }: { requests: PurchaseRequest[]; 
     setActionError("");
     try {
       const result = updateLocalRequestStatus(id, status as PurchaseRequest["status"]);
-      onUpdated(`Status ${result.request_code} berhasil diperbarui.`);
+      onUpdated(`Status for ${result.request_code} was updated.`);
     } catch (caught) {
-      setActionError(caught instanceof Error ? caught.message : "Status gagal diperbarui.");
+      setActionError(caught instanceof Error ? caught.message : "Unable to update the status.");
     } finally {
       setBusyId(null);
     }
   }
 
   return <>
-    <PageHeading eyebrow="PURCHASING OFFICE" title="Antrean permintaan" copy="Validasi spesifikasi dan teruskan part yang tepat ke proses PO." action={<div className="queue-summary"><span><i className="amber-dot" />{requests.filter((x) => x.status === "COORDINATING").length} koordinasi</span><span><i className="blue-dot" />{requests.filter((x) => x.status === "PENDING").length} menunggu</span></div>} />
-    <div className="filter-tabs">{[["ACTIVE", "Aktif"], ["PENDING", "Menunggu"], ["COORDINATING", "Koordinasi"], ["APPROVED", "Disetujui"], ["ALL", "Semua"]].map(([value, label]) => <button key={value} className={filter === value ? "active" : ""} onClick={() => setFilter(value)}>{label}</button>)}</div>
+    <PageHeading eyebrow="PURCHASING OFFICE" title="Request queue" copy="Validate specifications and send the correct part to the PO process." action={<div className="queue-summary"><span><i className="amber-dot" />{requests.filter((x) => x.status === "COORDINATING").length} coordinating</span><span><i className="blue-dot" />{requests.filter((x) => x.status === "PENDING").length} pending</span></div>} />
+    <div className="filter-tabs">{[["ACTIVE", "Active"], ["PENDING", "Pending"], ["COORDINATING", "Coordinating"], ["APPROVED", "Approved"], ["ALL", "All"]].map(([value, label]) => <button key={value} className={filter === value ? "active" : ""} onClick={() => setFilter(value)}>{label}</button>)}</div>
     <div className="purchasing-list">
       {actionError && <div className="form-error">! {actionError}</div>}
       {visible.map((request) => <article className="purchase-ticket" key={request.id}>
         <div className="ticket-head"><div><span className={`status ${request.status.toLowerCase()}`}>{statusLabel[request.status]}</span>{request.priority === "URGENT" && <span className="urgent-badge">Urgent</span>}<small>{request.request_code}</small></div><time>{formatDate(request.created_at)}</time></div>
         <div className="ticket-content">
           <div className={`ticket-visual ${request.order_type.toLowerCase()}`} style={request.image_url ? { backgroundImage: `url(${request.image_url})` } : undefined}><span>{request.order_type === "NEW" ? "+" : "↻"}</span></div>
-          <div className="ticket-main"><p>{request.order_type === "NEW" ? "BARANG BARU" : "REPEAT ORDER"}</p><h2>{request.order_type === "NEW" ? request.new_item_name : request.item_name}</h2>{request.order_type === "REPEAT" ? <div className="ticket-spec"><span>{request.brand}</span><strong>{request.part_number}</strong><small>{request.dimensions}</small></div> : <div className="pic-contact"><span>☎</span><div><small>PIC koordinasi</small><strong>{request.contact_person} · {request.contact_phone}</strong></div></div>}<p className="ticket-note">{request.notes || "Tidak ada catatan tambahan."}</p></div>
-          <dl className="ticket-details"><div><dt>Kapal / Site</dt><dd>{request.vessel_name}</dd></div><div><dt>Jumlah</dt><dd>{request.quantity} pcs</dd></div><div><dt>Dibutuhkan</dt><dd>{request.needed_by ? formatDate(request.needed_by) : "—"}</dd></div></dl>
+          <div className="ticket-main"><p>{request.order_type === "NEW" ? "NEW ITEM" : "REPEAT ORDER"}</p><h2>{request.order_type === "NEW" ? request.new_item_name : request.item_name}</h2>{request.order_type === "REPEAT" ? <div className="ticket-spec"><span>{request.brand}</span><strong>{request.part_number}</strong><small>{request.dimensions}</small></div> : <div className="pic-contact"><span>☎</span><div><small>Coordination PIC</small><strong>{request.contact_person} · {request.contact_phone}</strong></div></div>}<p className="ticket-note">{request.notes || "No additional notes."}</p></div>
+          <dl className="ticket-details"><div><dt>Vessel / Site</dt><dd>{request.vessel_name}</dd></div><div><dt>Quantity</dt><dd>{request.quantity} pcs</dd></div><div><dt>Required</dt><dd>{request.needed_by ? formatDate(request.needed_by) : "—"}</dd></div></dl>
         </div>
         <div className="ticket-actions">
-          {request.status !== "REJECTED" && request.status !== "APPROVED" && <button className="reject-button" disabled={busyId === request.id} onClick={() => updateStatus(request.id, "REJECTED")}>Tolak</button>}
-          {request.order_type === "NEW" && request.status === "COORDINATING" && <button className="secondary-button" disabled={busyId === request.id} onClick={() => setConvertId(convertId === request.id ? null : request.id)}>{convertId === request.id ? "Tutup form" : "Lengkapi spesifikasi"}</button>}
-          {request.status === "PENDING" && <button className="primary-button" disabled={busyId === request.id} onClick={() => updateStatus(request.id, "APPROVED")}>{busyId === request.id ? "Memproses…" : "Setujui & teruskan ke PO"}<span>→</span></button>}
+          {request.status !== "REJECTED" && request.status !== "APPROVED" && <button className="reject-button" disabled={busyId === request.id} onClick={() => updateStatus(request.id, "REJECTED")}>Reject</button>}
+          {request.order_type === "NEW" && request.status === "COORDINATING" && <button className="secondary-button" disabled={busyId === request.id} onClick={() => setConvertId(convertId === request.id ? null : request.id)}>{convertId === request.id ? "Close form" : "Complete specifications"}</button>}
+          {request.status === "PENDING" && <button className="primary-button" disabled={busyId === request.id} onClick={() => updateStatus(request.id, "APPROVED")}>{busyId === request.id ? "Processing…" : "Approve & send to PO"}<span>→</span></button>}
         </div>
-        {convertId === request.id && <ConversionForm request={request} onCancel={() => setConvertId(null)} onConverted={() => { setConvertId(null); onUpdated(`${request.new_item_name} sudah masuk Katalog Master dan siap ditinjau untuk PO.`); }} />}
+        {convertId === request.id && <ConversionForm request={request} onCancel={() => setConvertId(null)} onConverted={() => { setConvertId(null); onUpdated(`${request.new_item_name} was added to the Master Catalog and is ready for PO review.`); }} />}
       </article>)}
-      {visible.length === 0 && <div className="empty-state purchase-empty"><span>✓</span><strong>Antrean ini sudah bersih</strong><p>Tidak ada permintaan dengan status tersebut.</p></div>}
+      {visible.length === 0 && <div className="empty-state purchase-empty"><span>✓</span><strong>This queue is clear</strong><p>There are no requests with this status.</p></div>}
     </div>
   </>;
 }
@@ -640,23 +640,23 @@ function ConversionForm({ request, onCancel, onConverted }: { request: PurchaseR
       convertLocalRequest(payload);
       onConverted();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Spesifikasi gagal disimpan.");
+      setError(caught instanceof Error ? caught.message : "Unable to save the specifications.");
     } finally {
       setSubmitting(false);
     }
   }
 
   return <form className="conversion-form" onSubmit={submit}>
-    <div className="conversion-heading"><div><span>✓</span><h3>Hasil koordinasi spesifikasi</h3></div><p>Data ini akan menjadi varian baru di Katalog Master dan dapat dipakai untuk repeat order berikutnya.</p></div>
+    <div className="conversion-heading"><div><span>✓</span><h3>Coordinated specifications</h3></div><p>This data will become a new Master Catalog variant for future repeat orders.</p></div>
     <div className="conversion-grid">
-      <label>Kategori<select name="category" defaultValue="Engine & Propulsion" required><option>Engine & Propulsion</option><option>Fuel System</option><option>Electrical</option><option>Deck Machinery</option><option>Safety Equipment</option><option>Consumables</option></select></label>
-      <label>Merk<input name="brand" required placeholder="Contoh: Yanmar" /></label>
-      <label>Part number<input name="partNumber" required placeholder="Contoh: 119810-35150" /></label>
-      <label>Dimensi<input name="dimensions" required placeholder="Contoh: 230 × Ø 110 mm" /></label>
-      <label className="full-field">Spesifikasi teknis<textarea name="specifications" rows={3} placeholder="Material, kapasitas, jumlah blade, tipe koneksi, atau detail teknis lain…" /></label>
-      <label className="full-field">URL foto referensi <small>Opsional — foto standar akan dipakai jika kosong</small><input name="imageUrl" type="url" placeholder="https://…" /></label>
+      <label>Category<select name="category" defaultValue="Engine & Propulsion" required><option>Engine & Propulsion</option><option>Fuel System</option><option>Electrical</option><option>Deck Machinery</option><option>Safety Equipment</option><option>Consumables</option></select></label>
+      <label>Brand<input name="brand" required placeholder="Example: Yanmar" /></label>
+      <label>Part number<input name="partNumber" required placeholder="Example: 119810-35150" /></label>
+      <label>Dimensions<input name="dimensions" required placeholder="Example: 230 × Ø 110 mm" /></label>
+      <label className="full-field">Technical specifications<textarea name="specifications" rows={3} placeholder="Material, capacity, blade count, connection type, or other technical details…" /></label>
+      <label className="full-field">Reference photo URL <small>Optional — a standard image will be used if left blank</small><input name="imageUrl" type="url" placeholder="https://…" /></label>
     </div>
     {error && <div className="form-error">! {error}</div>}
-    <div className="conversion-actions"><button type="button" className="reject-button" onClick={onCancel}>Batal</button><button className="primary-button" disabled={submitting}>{submitting ? "Menyimpan…" : "Simpan ke Katalog Master"}<span>→</span></button></div>
+    <div className="conversion-actions"><button type="button" className="reject-button" onClick={onCancel}>Cancel</button><button className="primary-button" disabled={submitting}>{submitting ? "Saving…" : "Save to Master Catalog"}<span>→</span></button></div>
   </form>;
 }

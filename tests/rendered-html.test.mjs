@@ -11,8 +11,8 @@ test("ships the Nautica Procure application shell", async () => {
     readFile(new URL("../app/globals.css", import.meta.url), "utf8"),
   ]);
   assert.match(page, /Nautica Procure/);
-  assert.match(app, /Katalog Master/);
-  assert.match(app, /Meja Purchasing/);
+  assert.match(app, /Master Catalog/);
+  assert.match(app, /Purchasing Desk/);
   assert.match(app, /localStorage/);
   assert.match(app, /dummyCatalog/);
   assert.match(css, /--navy:\s*#0d1f3c/);
@@ -24,7 +24,7 @@ test("ships product metadata and social preview", async () => {
     readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../package.json", import.meta.url), "utf8"),
-    readFile(new URL("../public/og.png", import.meta.url)),
+    readFile(new URL("../public/og-en.png", import.meta.url)),
   ]);
   assert.match(layout, /Nautica Procure/);
   assert.match(page, /ProcurementApp/);
