@@ -13,6 +13,8 @@ test("ships the Nautica Procure application shell", async () => {
   assert.match(page, /Nautica Procure/);
   assert.match(app, /Katalog Master/);
   assert.match(app, /Meja Purchasing/);
+  assert.match(app, /localStorage/);
+  assert.match(app, /dummyCatalog/);
   assert.match(css, /--navy:\s*#0d1f3c/);
   assert.doesNotMatch(`${page}\n${app}`, /codex-preview|Your site is taking shape|react-loading-skeleton/i);
 });
@@ -29,7 +31,7 @@ test("ships product metadata and social preview", async () => {
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
   assert.ok(socialCard.byteLength > 100_000);
   assert.equal(new Uint8Array(socialCard.subarray(0, 8)).join(","), "137,80,78,71,13,10,26,10");
-  await readFile(new URL("../.openai/hosting.json", import.meta.url));
-  await readFile(new URL("../drizzle/0000_worried_talkback.sql", import.meta.url));
+  const hosting = JSON.parse(await readFile(new URL("../.openai/hosting.json", import.meta.url), "utf8"));
+  assert.equal(hosting.d1, null);
   assert.ok(templateRoot);
 });

@@ -46,6 +46,207 @@ type PurchaseRequest = {
 type View = "overview" | "request" | "catalog" | "purchasing";
 type OrderType = "NEW" | "REPEAT";
 
+type ShowcaseData = {
+  version: number;
+  catalog: CatalogItem[];
+  requests: PurchaseRequest[];
+};
+
+type NewRequestPayload = {
+  vesselName: FormDataEntryValue | null;
+  orderType: OrderType;
+  variantId: number | "" | null;
+  newItemName: FormDataEntryValue | null;
+  contactPerson: FormDataEntryValue | null;
+  contactPhone: FormDataEntryValue | null;
+  notes: FormDataEntryValue | null;
+  quantity: number;
+  neededBy: FormDataEntryValue | null;
+  priority: FormDataEntryValue | null;
+};
+
+type ConversionPayload = {
+  requestId: number;
+  category: FormDataEntryValue | null;
+  brand: FormDataEntryValue | null;
+  partNumber: FormDataEntryValue | null;
+  dimensions: FormDataEntryValue | null;
+  specifications: FormDataEntryValue | null;
+  imageUrl: FormDataEntryValue | null;
+};
+
+const SHOWCASE_STORAGE_KEY = "nautica-procure-showcase-v2";
+const DEFAULT_PART_IMAGE = "https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?auto=format&fit=crop&w=900&q=82";
+
+const dummyCatalog: CatalogItem[] = [
+  {
+    id: 1,
+    itemCode: "ENG-001",
+    itemName: "Impeller Water Pump",
+    category: "Engine & Propulsion",
+    variants: [
+      { id: 101, brand: "Jabsco", partNumber: "6730-0001", dimensions: "Ø 51 mm × 22 mm", specifications: "6 blades, neoprene, brass hub", imageUrl: "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
+      { id: 102, brand: "Johnson", partNumber: "09-1027B", dimensions: "Ø 57 mm × 31.5 mm", specifications: "12 blades, neoprene, spline drive", imageUrl: "https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
+    ],
+  },
+  {
+    id: 2,
+    itemCode: "ENG-002",
+    itemName: "Filter Oli Mesin Induk",
+    category: "Engine & Propulsion",
+    variants: [
+      { id: 201, brand: "Caterpillar", partNumber: "1R-0716", dimensions: "H 230 mm × OD 110 mm", specifications: "Advanced efficiency engine oil filter", imageUrl: "https://images.unsplash.com/photo-1632823471565-1ecdf5c6d7f1?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
+      { id: 202, brand: "Donaldson", partNumber: "P554005", dimensions: "H 260 mm × OD 118 mm", specifications: "Full-flow lube filter, spin-on", imageUrl: "https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
+    ],
+  },
+  {
+    id: 3,
+    itemCode: "FUE-001",
+    itemName: "Fuel Filter Water Separator",
+    category: "Fuel System",
+    variants: [
+      { id: 301, brand: "Racor", partNumber: "R90T", dimensions: "H 290 mm × OD 120 mm", specifications: "10 micron, spin-on fuel/water separator", imageUrl: "https://images.unsplash.com/photo-1625047509248-ec889cbff17f?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
+      { id: 302, brand: "Fleetguard", partNumber: "FS1000", dimensions: "H 248 mm × OD 94 mm", specifications: "Fuel/water separator, 10 micron", imageUrl: "https://images.unsplash.com/photo-1513828583688-c52646db42da?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
+    ],
+  },
+  {
+    id: 4,
+    itemCode: "ENG-014",
+    itemName: "V-Belt Alternator",
+    category: "Engine & Propulsion",
+    variants: [
+      { id: 401, brand: "Mitsuboshi", partNumber: "A-42", dimensions: "Top width 13 mm × L 1,067 mm", specifications: "Wrapped classical V-belt, heat resistant", imageUrl: "https://images.unsplash.com/photo-1621905252472-943afaa20e20?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
+      { id: 402, brand: "Bando", partNumber: "RAF-2420", dimensions: "Width 12.5 mm × L 1,060 mm", specifications: "Raw-edge cogged belt", imageUrl: "https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
+    ],
+  },
+  {
+    id: 5,
+    itemCode: "ELC-007",
+    itemName: "Navigation Light LED",
+    category: "Electrical",
+    variants: [
+      { id: 501, brand: "Aqua Signal", partNumber: "AS-34-STBD", dimensions: "Ø 90 mm × H 105 mm", specifications: "Starboard green, 12/24 VDC, IP67", imageUrl: "https://images.unsplash.com/photo-1500930287596-c1ecaa373bb2?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
+    ],
+  },
+  {
+    id: 6,
+    itemCode: "SAF-003",
+    itemName: "Portable Fire Extinguisher",
+    category: "Safety Equipment",
+    variants: [
+      { id: 601, brand: "Servvo", partNumber: "DCP-6KG", dimensions: "H 520 mm × Ø 160 mm", specifications: "ABC dry chemical powder, 6 kg, marine bracket", imageUrl: "https://images.unsplash.com/photo-1603398938378-e54eab446dde?auto=format&fit=crop&w=900&q=82", unit: "unit" },
+    ],
+  },
+];
+
+const dummyRequests: PurchaseRequest[] = [
+  { id: 1, request_code: "PR-260809-A1B2", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 101, new_item_name: null, contact_person: null, contact_phone: null, notes: "Penggantian saat docking terjadwal.", quantity: 2, needed_by: "2026-08-16", priority: "NORMAL", status: "PENDING", created_at: "2026-08-09T08:15:00+07:00", item_name: "Impeller Water Pump", item_code: "ENG-001", brand: "Jabsco", part_number: "6730-0001", image_url: dummyCatalog[0].variants[0].imageUrl, dimensions: "Ø 51 mm × 22 mm" },
+  { id: 2, request_code: "PR-260808-C3D4", vessel_name: "KM Samudra Jaya", order_type: "NEW", variant_id: null, new_item_name: "Sea Water Pump Main Engine", contact_person: "Budi Santoso / KKM", contact_phone: "+62 812 4400 8821", notes: "Pompa bocor pada mechanical seal. Foto nameplate tersedia.", quantity: 1, needed_by: "2026-08-12", priority: "URGENT", status: "COORDINATING", created_at: "2026-08-08T14:30:00+07:00", item_name: null, item_code: null, brand: null, part_number: null, image_url: null, dimensions: null },
+  { id: 3, request_code: "PR-260807-E5F6", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 201, new_item_name: null, contact_person: null, contact_phone: null, notes: "Persediaan service 1.000 jam.", quantity: 4, needed_by: "2026-08-18", priority: "NORMAL", status: "APPROVED", created_at: "2026-08-07T10:00:00+07:00", item_name: "Filter Oli Mesin Induk", item_code: "ENG-002", brand: "Caterpillar", part_number: "1R-0716", image_url: dummyCatalog[1].variants[0].imageUrl, dimensions: "H 230 mm × OD 110 mm" },
+  { id: 4, request_code: "PR-260806-G7H8", vessel_name: "KM Nusantara 05", order_type: "REPEAT", variant_id: 301, new_item_name: null, contact_person: null, contact_phone: null, notes: "Ditemukan kandungan air pada bowl filter lama.", quantity: 6, needed_by: "2026-08-15", priority: "URGENT", status: "PENDING", created_at: "2026-08-06T09:20:00+07:00", item_name: "Fuel Filter Water Separator", item_code: "FUE-001", brand: "Racor", part_number: "R90T", image_url: dummyCatalog[2].variants[0].imageUrl, dimensions: "H 290 mm × OD 120 mm" },
+  { id: 5, request_code: "PR-260805-J9K2", vessel_name: "KM Samudra Jaya", order_type: "NEW", variant_id: null, new_item_name: "Pressure Gauge Gearbox", contact_person: "Dimas / Masinis II", contact_phone: "+62 813 7781 2045", notes: "Range gauge lama tidak terbaca. Mohon koordinasi koneksi ulir.", quantity: 2, needed_by: "2026-08-20", priority: "NORMAL", status: "COORDINATING", created_at: "2026-08-05T16:45:00+07:00", item_name: null, item_code: null, brand: null, part_number: null, image_url: null, dimensions: null },
+  { id: 6, request_code: "PR-260804-L3M4", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 501, new_item_name: null, contact_person: null, contact_phone: null, notes: "Lampu starboard redup dan housing retak.", quantity: 1, needed_by: "2026-08-11", priority: "NORMAL", status: "APPROVED", created_at: "2026-08-04T11:10:00+07:00", item_name: "Navigation Light LED", item_code: "ELC-007", brand: "Aqua Signal", part_number: "AS-34-STBD", image_url: dummyCatalog[4].variants[0].imageUrl, dimensions: "Ø 90 mm × H 105 mm" },
+  { id: 7, request_code: "PR-260802-N5P6", vessel_name: "KM Nusantara 05", order_type: "REPEAT", variant_id: 601, new_item_name: null, contact_person: null, contact_phone: null, notes: "Penggantian unit yang melewati masa inspeksi.", quantity: 3, needed_by: "2026-08-09", priority: "NORMAL", status: "REJECTED", created_at: "2026-08-02T13:00:00+07:00", item_name: "Portable Fire Extinguisher", item_code: "SAF-003", brand: "Servvo", part_number: "DCP-6KG", image_url: dummyCatalog[5].variants[0].imageUrl, dimensions: "H 520 mm × Ø 160 mm" },
+];
+
+function freshDummyData(): ShowcaseData {
+  return JSON.parse(JSON.stringify({ version: 2, catalog: dummyCatalog, requests: dummyRequests })) as ShowcaseData;
+}
+
+function readShowcaseData(): ShowcaseData {
+  const stored = window.localStorage.getItem(SHOWCASE_STORAGE_KEY);
+  if (!stored) {
+    const seeded = freshDummyData();
+    window.localStorage.setItem(SHOWCASE_STORAGE_KEY, JSON.stringify(seeded));
+    return seeded;
+  }
+  const parsed = JSON.parse(stored) as ShowcaseData;
+  if (parsed.version !== 2 || !Array.isArray(parsed.catalog) || !Array.isArray(parsed.requests)) {
+    const seeded = freshDummyData();
+    window.localStorage.setItem(SHOWCASE_STORAGE_KEY, JSON.stringify(seeded));
+    return seeded;
+  }
+  return parsed;
+}
+
+function writeShowcaseData(data: ShowcaseData) {
+  window.localStorage.setItem(SHOWCASE_STORAGE_KEY, JSON.stringify(data));
+}
+
+function cleanLocalValue(value: FormDataEntryValue | null) {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function createLocalRequest(payload: NewRequestPayload) {
+  const data = readShowcaseData();
+  const variant = data.catalog.flatMap((item) => item.variants.map((entry) => ({ item, entry }))).find(({ entry }) => entry.id === payload.variantId);
+  const now = new Date();
+  const id = Math.max(0, ...data.requests.map((entry) => entry.id)) + 1;
+  const code = `PR-${now.toISOString().slice(2, 10).replaceAll("-", "")}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+  const created: PurchaseRequest = {
+    id,
+    request_code: code,
+    vessel_name: cleanLocalValue(payload.vesselName),
+    order_type: payload.orderType,
+    variant_id: payload.orderType === "REPEAT" ? Number(payload.variantId) : null,
+    new_item_name: payload.orderType === "NEW" ? cleanLocalValue(payload.newItemName) : null,
+    contact_person: payload.orderType === "NEW" ? cleanLocalValue(payload.contactPerson) : null,
+    contact_phone: payload.orderType === "NEW" ? cleanLocalValue(payload.contactPhone) : null,
+    notes: cleanLocalValue(payload.notes),
+    quantity: Math.max(1, Number(payload.quantity) || 1),
+    needed_by: cleanLocalValue(payload.neededBy) || null,
+    priority: payload.priority === "URGENT" ? "URGENT" : "NORMAL",
+    status: payload.orderType === "NEW" ? "COORDINATING" : "PENDING",
+    created_at: now.toISOString(),
+    item_name: variant?.item.itemName ?? null,
+    item_code: variant?.item.itemCode ?? null,
+    brand: variant?.entry.brand ?? null,
+    part_number: variant?.entry.partNumber ?? null,
+    image_url: variant?.entry.imageUrl ?? null,
+    dimensions: variant?.entry.dimensions ?? null,
+  };
+  data.requests.unshift(created);
+  writeShowcaseData(data);
+  return created;
+}
+
+function updateLocalRequestStatus(id: number, status: PurchaseRequest["status"]) {
+  const data = readShowcaseData();
+  const target = data.requests.find((entry) => entry.id === id);
+  if (!target) throw new Error("Permintaan tidak ditemukan.");
+  target.status = status;
+  writeShowcaseData(data);
+  return target;
+}
+
+function convertLocalRequest(payload: ConversionPayload) {
+  const data = readShowcaseData();
+  const target = data.requests.find((entry) => entry.id === payload.requestId);
+  if (!target || target.order_type !== "NEW" || !target.new_item_name) throw new Error("Permintaan tidak dapat dikonversi.");
+  const partNumber = cleanLocalValue(payload.partNumber).toUpperCase();
+  if (data.catalog.some((item) => item.variants.some((variant) => variant.partNumber.toUpperCase() === partNumber))) throw new Error("Part number sudah ada di Katalog Master.");
+
+  let item = data.catalog.find((entry) => entry.itemName.toLowerCase() === target.new_item_name?.toLowerCase());
+  if (!item) {
+    const nextItemId = Math.max(0, ...data.catalog.map((entry) => entry.id)) + 1;
+    item = { id: nextItemId, itemCode: `ITM-${String(nextItemId).padStart(3, "0")}`, itemName: target.new_item_name, category: cleanLocalValue(payload.category), variants: [] };
+    data.catalog.push(item);
+  }
+  const variant: Variant = {
+    id: Math.max(0, ...data.catalog.flatMap((entry) => entry.variants.map((entryVariant) => entryVariant.id))) + 1,
+    brand: cleanLocalValue(payload.brand),
+    partNumber,
+    dimensions: cleanLocalValue(payload.dimensions),
+    specifications: cleanLocalValue(payload.specifications),
+    imageUrl: cleanLocalValue(payload.imageUrl) || DEFAULT_PART_IMAGE,
+    unit: "pcs",
+  };
+  item.variants.push(variant);
+  Object.assign(target, { order_type: "REPEAT", variant_id: variant.id, status: "PENDING", item_name: item.itemName, item_code: item.itemCode, brand: variant.brand, part_number: variant.partNumber, image_url: variant.imageUrl, dimensions: variant.dimensions });
+  writeShowcaseData(data);
+  return target;
+}
+
 const navItems: Array<{ id: View; label: string; mark: string }> = [
   { id: "overview", label: "Ringkasan", mark: "⌂" },
   { id: "request", label: "Buat Permintaan", mark: "+" },
@@ -81,16 +282,9 @@ export default function ProcurementApp() {
 
   async function loadData() {
     try {
-      const [catalogResponse, requestResponse] = await Promise.all([
-        fetch("/api/catalog", { cache: "no-store" }),
-        fetch("/api/requests", { cache: "no-store" }),
-      ]);
-      const catalogData = await catalogResponse.json();
-      const requestData = await requestResponse.json();
-      if (!catalogResponse.ok) throw new Error(catalogData.error);
-      if (!requestResponse.ok) throw new Error(requestData.error);
-      setCatalog(catalogData.items);
-      setRequests(requestData.requests);
+      const data = readShowcaseData();
+      setCatalog(data.catalog);
+      setRequests(data.requests);
       setError("");
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Data belum dapat dimuat.");
@@ -101,6 +295,11 @@ export default function ProcurementApp() {
 
   useEffect(() => {
     loadData();
+    const syncTabs = (event: StorageEvent) => {
+      if (event.key === SHOWCASE_STORAGE_KEY) loadData();
+    };
+    window.addEventListener("storage", syncTabs);
+    return () => window.removeEventListener("storage", syncTabs);
   }, []);
 
   function navigate(next: View) {
@@ -114,9 +313,15 @@ export default function ProcurementApp() {
     window.setTimeout(() => setToast(""), 3600);
   }
 
-  const pendingCount = requests.filter((item) => item.status === "PENDING").length;
-  const coordinatingCount = requests.filter((item) => item.status === "COORDINATING").length;
+  function resetDemo() {
+    if (!window.confirm("Reset seluruh perubahan dan kembalikan data dummy awal?")) return;
+    window.localStorage.removeItem(SHOWCASE_STORAGE_KEY);
+    loadData();
+    announce("Data mockup dikembalikan ke kondisi awal.");
+    navigate("overview");
+  }
 
+  const pendingCount = requests.filter((item) => item.status === "PENDING").length;
   return (
     <div className="app-shell">
       <aside className={`sidebar ${mobileNav ? "is-open" : ""}`}>
@@ -137,8 +342,8 @@ export default function ProcurementApp() {
         </nav>
 
         <div className="sidebar-help">
-          <span className="help-dot">?</span>
-          <div><strong>Butuh bantuan?</strong><p>Hubungi Purchasing Office</p></div>
+          <span className="help-dot">↺</span>
+          <div><strong>Mode showcase</strong><p>Data tersimpan di browser ini</p><button type="button" onClick={resetDemo}>Reset data demo</button></div>
         </div>
         <div className="profile-card">
           <div className="avatar">AR</div>
@@ -152,7 +357,7 @@ export default function ProcurementApp() {
       <main className="main-area">
         <header className="topbar">
           <button className="menu-button" aria-label="Buka menu" onClick={() => setMobileNav(true)}>☰</button>
-          <div className="vessel-chip"><span className="online-dot" /> <small>Kapal aktif</small><strong>KM Bahari 01</strong></div>
+          <div className="topbar-context"><div className="vessel-chip"><span className="online-dot" /> <small>Kapal aktif</small><strong>KM Bahari 01</strong></div><span className="showcase-badge">MOCKUP · LOCAL</span></div>
           <div className="top-actions">
             <button className="icon-button" aria-label="Notifikasi">♢<span /></button>
             <div className="sync-state"><span>✓</span><div><small>Sinkronisasi terakhir</small><strong>Baru saja</strong></div></div>
@@ -196,7 +401,7 @@ function Overview({ requests, catalog, onNavigate }: { requests: PurchaseRequest
   const approved = requests.filter((item) => item.status === "APPROVED").length;
   return <>
     <PageHeading
-      eyebrow="KAMIS, 06 AGUSTUS 2026"
+      eyebrow="MINGGU, 09 AGUSTUS 2026"
       title="Selamat datang kembali, Andi."
       copy="Semua kebutuhan teknis kapal, terpantau dari satu tempat."
       action={<button className="primary-button" onClick={() => onNavigate("request")}><span>＋</span>Buat permintaan</button>}
@@ -287,10 +492,8 @@ function RequestForm({ catalog, onSubmitted }: { catalog: CatalogItem[]; onSubmi
       priority: data.get("priority"),
     };
     try {
-      const response = await fetch("/api/requests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
-      onSubmitted(`Permintaan ${result.request.request_code} berhasil dikirim.`);
+      const result = createLocalRequest(payload);
+      onSubmitted(`Permintaan ${result.request_code} berhasil disimpan di browser.`);
     } catch (caught) {
       setFormError(caught instanceof Error ? caught.message : "Permintaan gagal dikirim.");
     } finally {
@@ -381,10 +584,8 @@ function PurchasingView({ requests, onUpdated }: { requests: PurchaseRequest[]; 
     setBusyId(id);
     setActionError("");
     try {
-      const response = await fetch("/api/requests", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, status }) });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
-      onUpdated(`Status ${result.request.request_code} berhasil diperbarui.`);
+      const result = updateLocalRequestStatus(id, status as PurchaseRequest["status"]);
+      onUpdated(`Status ${result.request_code} berhasil diperbarui.`);
     } catch (caught) {
       setActionError(caught instanceof Error ? caught.message : "Status gagal diperbarui.");
     } finally {
@@ -436,13 +637,7 @@ function ConversionForm({ request, onCancel, onConverted }: { request: PurchaseR
     };
 
     try {
-      const response = await fetch("/api/requests/convert", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error);
+      convertLocalRequest(payload);
       onConverted();
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Spesifikasi gagal disimpan.");
