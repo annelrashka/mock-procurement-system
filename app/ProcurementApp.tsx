@@ -41,6 +41,7 @@ type PurchaseRequest = {
   part_number: string | null;
   image_url: string | null;
   dimensions: string | null;
+  unit?: string;
 };
 
 type View = "overview" | "request" | "catalog" | "purchasing";
@@ -75,10 +76,64 @@ type ConversionPayload = {
   imageUrl: FormDataEntryValue | null;
 };
 
-const SHOWCASE_STORAGE_KEY = "nautica-procure-showcase-v3";
+const SHOWCASE_STORAGE_KEY = "nautica-procure-showcase-v4";
 const DEFAULT_PART_IMAGE = "https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?auto=format&fit=crop&w=900&q=82";
 
-const dummyCatalog: CatalogItem[] = [
+const scannedRequisitionLines = [
+  { itemName: "Intake Valve", partNumber: "210-H03-004", dimensions: "Maker drawing", quantity: 4, unit: "pcs" },
+  { itemName: "Exhaust Valve", partNumber: "210-H03-025", dimensions: "Maker drawing", quantity: 4, unit: "pcs" },
+  { itemName: "Cone Piece of Split Valve", partNumber: "210-03-009", dimensions: "Maker drawing", quantity: 24, unit: "pcs" },
+  { itemName: "Cylinder Head Copper Shim", partNumber: "210-01-037", dimensions: "Maker drawing", quantity: 8, unit: "pcs" },
+  { itemName: "Collar", partNumber: "GB/T 895.2-1986", dimensions: "Ø 25 mm", quantity: 24, unit: "pcs" },
+  { itemName: "Valve Oil Seal", partNumber: "210-03-400", dimensions: "Maker drawing", quantity: 24, unit: "pcs" },
+  { itemName: "Sealing Gasket", partNumber: "210-03-0208", dimensions: "Maker drawing", quantity: 12, unit: "pcs" },
+  { itemName: "Intake Valve Seat", partNumber: "210-03-002A", dimensions: "Maker drawing", quantity: 24, unit: "pcs" },
+  { itemName: "Exhaust Valve Seat", partNumber: "210-H03-002A", dimensions: "Maker drawing", quantity: 24, unit: "pcs" },
+  { itemName: "O-Ring Cooling Cylinder Head", partNumber: "GB/T 3452.1-2005", dimensions: "112 × 5.3 mm", quantity: 12, unit: "pcs" },
+  { itemName: "O-Ring Coupling Valve", partNumber: "GB/T 3452.1-2005", dimensions: "23.6 × 3.55 mm", quantity: 24, unit: "pcs" },
+  { itemName: "O-Ring Dexel", partNumber: "GB/T 3452.1-2005", dimensions: "300 × 7 mm", quantity: 12, unit: "pcs" },
+  { itemName: "Upper Main Bearing", partNumber: "210-01-050", dimensions: "Maker drawing", quantity: 8, unit: "pcs", remark: "For steel crankshaft" },
+  { itemName: "Under Main Bearing", partNumber: "210-001-051", dimensions: "Maker drawing", quantity: 8, unit: "pcs", remark: "For steel crankshaft" },
+  { itemName: "Rear End Upper Main Bearing", partNumber: "210-01-052", dimensions: "Maker drawing", quantity: 4, unit: "pcs", remark: "For steel crankshaft" },
+  { itemName: "Rear End Under Main Bearing", partNumber: "210-01-053", dimensions: "Maker drawing", quantity: 4, unit: "pcs", remark: "For steel crankshaft" },
+  { itemName: "Nozzle Injector", partNumber: "L23-1101000", dimensions: "Maker drawing", quantity: 12, unit: "pcs" },
+  { itemName: "Injector Body", partNumber: "6133.100.200", dimensions: "Maker drawing", quantity: 2, unit: "set" },
+  { itemName: "O-Ring Injector", partNumber: "GB/T 3452.1-2005", dimensions: "63 × 3.55 mm", quantity: 12, unit: "pcs" },
+  { itemName: "Sealing Gasket Injector", partNumber: "210-52-002", dimensions: "Maker drawing", quantity: 15, unit: "pcs" },
+  { itemName: "Pin Injector", partNumber: "210-52-012", dimensions: "Maker drawing", quantity: 15, unit: "pcs" },
+  { itemName: "Packing Washer Exhaust", partNumber: "210-53-010A", dimensions: "Maker drawing", quantity: 12, unit: "pcs" },
+  { itemName: "Gasket Assy for Cylinder Exhaust", partNumber: "210-10-1100", dimensions: "Maker drawing", quantity: 12, unit: "pcs" },
+  { itemName: "Gasket Assy for Fore End Turbocharger", partNumber: "G210-10-600", dimensions: "Maker drawing", quantity: 12, unit: "pcs" },
+  { itemName: "Lower Bearing (Metal Jalan)", partNumber: "210-00-004A", dimensions: "Maker drawing", quantity: 5, unit: "pcs" },
+  { itemName: "Upper Bearing (Metal Jalan)", partNumber: "210-00-003", dimensions: "Maker drawing", quantity: 5, unit: "pcs" },
+  { itemName: "Piston Body", partNumber: "210-05-001", dimensions: "Maker drawing", quantity: 6, unit: "pcs" },
+  { itemName: "Piston Pin", partNumber: "210-05-006", dimensions: "Maker drawing", quantity: 6, unit: "pcs" },
+] as const;
+
+const enginePartImages = [
+  "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=82",
+  "https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=900&q=82",
+  "https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=900&q=82",
+  DEFAULT_PART_IMAGE,
+];
+
+const scannedCatalog: CatalogItem[] = scannedRequisitionLines.map((line, index) => ({
+  id: 101 + index,
+  itemCode: `ENG-${String(101 + index).padStart(3, "0")}`,
+  itemName: line.itemName,
+  category: "Engine & Propulsion",
+  variants: [{
+    id: 1001 + index,
+    brand: "Zichai",
+    partNumber: line.partNumber,
+    dimensions: line.dimensions,
+    specifications: `For Zichai 6210-series main engine${"remark" in line ? ` · ${line.remark}` : ""}`,
+    imageUrl: enginePartImages[index % enginePartImages.length],
+    unit: line.unit,
+  }],
+}));
+
+const baseCatalog: CatalogItem[] = [
   {
     id: 1,
     itemCode: "ENG-001",
@@ -139,18 +194,45 @@ const dummyCatalog: CatalogItem[] = [
   },
 ];
 
+const dummyCatalog: CatalogItem[] = [...scannedCatalog, ...baseCatalog];
+
+const scannedRequests: PurchaseRequest[] = scannedRequisitionLines.map((line, index) => ({
+  id: 101 + index,
+  request_code: "MJM/004/07/26",
+  vessel_name: "LCT BERLY",
+  order_type: "REPEAT",
+  variant_id: 1001 + index,
+  new_item_name: null,
+  contact_person: null,
+  contact_phone: null,
+  notes: `Engine department · Jakarta area · Scanned requisition line ${index + 1}.${"remark" in line ? ` ${line.remark}.` : ""}`,
+  quantity: line.quantity,
+  needed_by: null,
+  priority: "URGENT",
+  status: "PENDING",
+  created_at: "2026-07-27T09:00:00+07:00",
+  item_name: line.itemName,
+  item_code: `ENG-${String(101 + index).padStart(3, "0")}`,
+  brand: "Zichai",
+  part_number: line.partNumber,
+  image_url: enginePartImages[index % enginePartImages.length],
+  dimensions: line.dimensions,
+  unit: line.unit,
+}));
+
 const dummyRequests: PurchaseRequest[] = [
-  { id: 1, request_code: "PR-260809-A1B2", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 101, new_item_name: null, contact_person: null, contact_phone: null, notes: "Replacement scheduled for the next docking period.", quantity: 2, needed_by: "2026-08-16", priority: "NORMAL", status: "PENDING", created_at: "2026-08-09T08:15:00+07:00", item_name: "Impeller Water Pump", item_code: "ENG-001", brand: "Jabsco", part_number: "6730-0001", image_url: dummyCatalog[0].variants[0].imageUrl, dimensions: "Ø 51 mm × 22 mm" },
+  ...scannedRequests,
+  { id: 1, request_code: "PR-260809-A1B2", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 101, new_item_name: null, contact_person: null, contact_phone: null, notes: "Replacement scheduled for the next docking period.", quantity: 2, needed_by: "2026-08-16", priority: "NORMAL", status: "PENDING", created_at: "2026-08-09T08:15:00+07:00", item_name: "Impeller Water Pump", item_code: "ENG-001", brand: "Jabsco", part_number: "6730-0001", image_url: baseCatalog[0].variants[0].imageUrl, dimensions: "Ø 51 mm × 22 mm", unit: "pcs" },
   { id: 2, request_code: "PR-260808-C3D4", vessel_name: "KM Samudra Jaya", order_type: "NEW", variant_id: null, new_item_name: "Main Engine Sea Water Pump", contact_person: "Budi Santoso / Chief Engineer", contact_phone: "+62 812 4400 8821", notes: "The mechanical seal is leaking. A nameplate photo is available.", quantity: 1, needed_by: "2026-08-12", priority: "URGENT", status: "COORDINATING", created_at: "2026-08-08T14:30:00+07:00", item_name: null, item_code: null, brand: null, part_number: null, image_url: null, dimensions: null },
-  { id: 3, request_code: "PR-260807-E5F6", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 201, new_item_name: null, contact_person: null, contact_phone: null, notes: "Stock for the 1,000-hour service.", quantity: 4, needed_by: "2026-08-18", priority: "NORMAL", status: "APPROVED", created_at: "2026-08-07T10:00:00+07:00", item_name: "Main Engine Oil Filter", item_code: "ENG-002", brand: "Caterpillar", part_number: "1R-0716", image_url: dummyCatalog[1].variants[0].imageUrl, dimensions: "H 230 mm × OD 110 mm" },
-  { id: 4, request_code: "PR-260806-G7H8", vessel_name: "KM Nusantara 05", order_type: "REPEAT", variant_id: 301, new_item_name: null, contact_person: null, contact_phone: null, notes: "Water was found in the existing filter bowl.", quantity: 6, needed_by: "2026-08-15", priority: "URGENT", status: "PENDING", created_at: "2026-08-06T09:20:00+07:00", item_name: "Fuel Filter Water Separator", item_code: "FUE-001", brand: "Racor", part_number: "R90T", image_url: dummyCatalog[2].variants[0].imageUrl, dimensions: "H 290 mm × OD 120 mm" },
+  { id: 3, request_code: "PR-260807-E5F6", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 201, new_item_name: null, contact_person: null, contact_phone: null, notes: "Stock for the 1,000-hour service.", quantity: 4, needed_by: "2026-08-18", priority: "NORMAL", status: "APPROVED", created_at: "2026-08-07T10:00:00+07:00", item_name: "Main Engine Oil Filter", item_code: "ENG-002", brand: "Caterpillar", part_number: "1R-0716", image_url: baseCatalog[1].variants[0].imageUrl, dimensions: "H 230 mm × OD 110 mm", unit: "pcs" },
+  { id: 4, request_code: "PR-260806-G7H8", vessel_name: "KM Nusantara 05", order_type: "REPEAT", variant_id: 301, new_item_name: null, contact_person: null, contact_phone: null, notes: "Water was found in the existing filter bowl.", quantity: 6, needed_by: "2026-08-15", priority: "URGENT", status: "PENDING", created_at: "2026-08-06T09:20:00+07:00", item_name: "Fuel Filter Water Separator", item_code: "FUE-001", brand: "Racor", part_number: "R90T", image_url: baseCatalog[2].variants[0].imageUrl, dimensions: "H 290 mm × OD 120 mm", unit: "pcs" },
   { id: 5, request_code: "PR-260805-J9K2", vessel_name: "KM Samudra Jaya", order_type: "NEW", variant_id: null, new_item_name: "Gearbox Pressure Gauge", contact_person: "Dimas / Second Engineer", contact_phone: "+62 813 7781 2045", notes: "The old gauge range is unreadable. Please confirm the thread connection.", quantity: 2, needed_by: "2026-08-20", priority: "NORMAL", status: "COORDINATING", created_at: "2026-08-05T16:45:00+07:00", item_name: null, item_code: null, brand: null, part_number: null, image_url: null, dimensions: null },
-  { id: 6, request_code: "PR-260804-L3M4", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 501, new_item_name: null, contact_person: null, contact_phone: null, notes: "The starboard light is dim and the housing is cracked.", quantity: 1, needed_by: "2026-08-11", priority: "NORMAL", status: "APPROVED", created_at: "2026-08-04T11:10:00+07:00", item_name: "Navigation Light LED", item_code: "ELC-007", brand: "Aqua Signal", part_number: "AS-34-STBD", image_url: dummyCatalog[4].variants[0].imageUrl, dimensions: "Ø 90 mm × H 105 mm" },
-  { id: 7, request_code: "PR-260802-N5P6", vessel_name: "KM Nusantara 05", order_type: "REPEAT", variant_id: 601, new_item_name: null, contact_person: null, contact_phone: null, notes: "Replace units that have passed their inspection date.", quantity: 3, needed_by: "2026-08-09", priority: "NORMAL", status: "REJECTED", created_at: "2026-08-02T13:00:00+07:00", item_name: "Portable Fire Extinguisher", item_code: "SAF-003", brand: "Servvo", part_number: "DCP-6KG", image_url: dummyCatalog[5].variants[0].imageUrl, dimensions: "H 520 mm × Ø 160 mm" },
+  { id: 6, request_code: "PR-260804-L3M4", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 501, new_item_name: null, contact_person: null, contact_phone: null, notes: "The starboard light is dim and the housing is cracked.", quantity: 1, needed_by: "2026-08-11", priority: "NORMAL", status: "APPROVED", created_at: "2026-08-04T11:10:00+07:00", item_name: "Navigation Light LED", item_code: "ELC-007", brand: "Aqua Signal", part_number: "AS-34-STBD", image_url: baseCatalog[4].variants[0].imageUrl, dimensions: "Ø 90 mm × H 105 mm", unit: "pcs" },
+  { id: 7, request_code: "PR-260802-N5P6", vessel_name: "KM Nusantara 05", order_type: "REPEAT", variant_id: 601, new_item_name: null, contact_person: null, contact_phone: null, notes: "Replace units that have passed their inspection date.", quantity: 3, needed_by: "2026-08-09", priority: "NORMAL", status: "REJECTED", created_at: "2026-08-02T13:00:00+07:00", item_name: "Portable Fire Extinguisher", item_code: "SAF-003", brand: "Servvo", part_number: "DCP-6KG", image_url: baseCatalog[5].variants[0].imageUrl, dimensions: "H 520 mm × Ø 160 mm", unit: "unit" },
 ];
 
 function freshDummyData(): ShowcaseData {
-  return JSON.parse(JSON.stringify({ version: 3, catalog: dummyCatalog, requests: dummyRequests })) as ShowcaseData;
+  return JSON.parse(JSON.stringify({ version: 4, catalog: dummyCatalog, requests: dummyRequests })) as ShowcaseData;
 }
 
 function readShowcaseData(): ShowcaseData {
@@ -161,7 +243,7 @@ function readShowcaseData(): ShowcaseData {
     return seeded;
   }
   const parsed = JSON.parse(stored) as ShowcaseData;
-  if (parsed.version !== 3 || !Array.isArray(parsed.catalog) || !Array.isArray(parsed.requests)) {
+  if (parsed.version !== 4 || !Array.isArray(parsed.catalog) || !Array.isArray(parsed.requests)) {
     const seeded = freshDummyData();
     window.localStorage.setItem(SHOWCASE_STORAGE_KEY, JSON.stringify(seeded));
     return seeded;
@@ -204,6 +286,7 @@ function createLocalRequest(payload: NewRequestPayload) {
     part_number: variant?.entry.partNumber ?? null,
     image_url: variant?.entry.imageUrl ?? null,
     dimensions: variant?.entry.dimensions ?? null,
+    unit: variant?.entry.unit ?? "pcs",
   };
   data.requests.unshift(created);
   writeShowcaseData(data);
@@ -242,7 +325,7 @@ function convertLocalRequest(payload: ConversionPayload) {
     unit: "pcs",
   };
   item.variants.push(variant);
-  Object.assign(target, { order_type: "REPEAT", variant_id: variant.id, status: "PENDING", item_name: item.itemName, item_code: item.itemCode, brand: variant.brand, part_number: variant.partNumber, image_url: variant.imageUrl, dimensions: variant.dimensions });
+  Object.assign(target, { order_type: "REPEAT", variant_id: variant.id, status: "PENDING", item_name: item.itemName, item_code: item.itemCode, brand: variant.brand, part_number: variant.partNumber, image_url: variant.imageUrl, dimensions: variant.dimensions, unit: variant.unit });
   writeShowcaseData(data);
   return target;
 }
@@ -360,7 +443,7 @@ export default function ProcurementApp() {
       <main className="main-area">
         <header className="topbar">
           <button className="menu-button" aria-label="Open menu" onClick={() => setMobileNav(true)}>☰</button>
-          <div className="topbar-context"><div className="vessel-chip"><span className="online-dot" /> <small>Active vessel</small><strong>KM Bahari 01</strong></div><span className="showcase-badge">MOCKUP · LOCAL</span></div>
+          <div className="topbar-context"><div className="vessel-chip"><span className="online-dot" /> <small>Active vessel</small><strong>LCT BERLY</strong></div><span className="showcase-badge">MOCKUP · LOCAL</span></div>
           <div className="top-actions">
             <button className="icon-button" aria-label="Notifications">♢<span /></button>
             <div className="sync-state"><span>✓</span><div><small>Last synced</small><strong>Just now</strong></div></div>
@@ -542,7 +625,7 @@ function RequestForm({ catalog, onSubmitted }: { catalog: CatalogItem[]; onSubmi
       <section className="form-panel">
         <div className="section-heading"><span>3</span><div><h2>Requirement details</h2><p>Set the quantity, required date, and priority.</p></div></div>
         <div className="details-grid">
-          <label>Vessel / site name<input name="vesselName" defaultValue="KM Bahari 01" required /></label>
+          <label>Vessel / site name<input name="vesselName" defaultValue="LCT BERLY" required /></label>
           <label>Quantity<input name="quantity" type="number" min="1" defaultValue="1" required /></label>
           <label>Required date<input name="neededBy" type="date" min={todayForInput()} defaultValue={todayForInput(7)} /></label>
           <label>Priority<select name="priority" defaultValue="NORMAL"><option value="NORMAL">Normal</option><option value="URGENT">Urgent — operations are affected</option></select></label>
@@ -606,7 +689,7 @@ function PurchasingView({ requests, onUpdated }: { requests: PurchaseRequest[]; 
         <div className="ticket-content">
           <div className={`ticket-visual ${request.order_type.toLowerCase()}`} style={request.image_url ? { backgroundImage: `url(${request.image_url})` } : undefined}><span>{request.order_type === "NEW" ? "+" : "↻"}</span></div>
           <div className="ticket-main"><p>{request.order_type === "NEW" ? "NEW ITEM" : "REPEAT ORDER"}</p><h2>{request.order_type === "NEW" ? request.new_item_name : request.item_name}</h2>{request.order_type === "REPEAT" ? <div className="ticket-spec"><span>{request.brand}</span><strong>{request.part_number}</strong><small>{request.dimensions}</small></div> : <div className="pic-contact"><span>☎</span><div><small>Coordination PIC</small><strong>{request.contact_person} · {request.contact_phone}</strong></div></div>}<p className="ticket-note">{request.notes || "No additional notes."}</p></div>
-          <dl className="ticket-details"><div><dt>Vessel / Site</dt><dd>{request.vessel_name}</dd></div><div><dt>Quantity</dt><dd>{request.quantity} pcs</dd></div><div><dt>Required</dt><dd>{request.needed_by ? formatDate(request.needed_by) : "—"}</dd></div></dl>
+          <dl className="ticket-details"><div><dt>Vessel / Site</dt><dd>{request.vessel_name}</dd></div><div><dt>Quantity</dt><dd>{request.quantity} {request.unit ?? "pcs"}</dd></div><div><dt>Required</dt><dd>{request.needed_by ? formatDate(request.needed_by) : "—"}</dd></div></dl>
         </div>
         <div className="ticket-actions">
           {request.status !== "REJECTED" && request.status !== "APPROVED" && <button className="reject-button" disabled={busyId === request.id} onClick={() => updateStatus(request.id, "REJECTED")}>Reject</button>}
