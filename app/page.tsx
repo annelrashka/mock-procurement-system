@@ -3,7 +3,7 @@ import ProcurementApp from "./ProcurementApp";
 
 export const metadata: Metadata = {
   title: "Nautica Procure — Marine Catalog & Procurement",
-  description: "An internal portal for vessel purchase requests, repeat orders, and purchasing coordination.",
+  description: "An internal portal for vessel requests, Marine Technical approval, logistics signatures, and DPM preparation.",
 };
 
 export default function Home() {

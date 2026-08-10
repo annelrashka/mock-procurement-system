@@ -12,7 +12,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     metadataBase: base,
     title: "Nautica Procure — Marine Catalog & Procurement",
-    description: "An internal portal for vessel purchase requests, repeat orders, and purchasing coordination.",
+    description: "An internal portal for vessel requests, Marine Technical approval, logistics signatures, and DPM preparation.",
     icons: { icon: "/og-en.png", shortcut: "/og-en.png" },
     openGraph: {
       title: "Nautica Procure",

@@ -1,6 +1,6 @@
 # Nautica Procure
 
-A responsive marine catalog and procurement showcase built with Next.js. Demo records and interactions are stored locally in each visitor's browser.
+A responsive Marine Technical request and approval showcase built with Next.js. It models vessel submission, department signatures, Logistics HO review, and Site Logistics DPM preparation. Demo records and interactions are stored locally in each visitor's browser.
 
 ## Local development
 

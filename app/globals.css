@@ -142,6 +142,18 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .status.coordinating { color: #9a5d10; background: var(--amber-soft); }.status.coordinating::before { background: #cb7a15; }
 .status.approved { color: #087653; background: var(--green-soft); }.status.approved::before { background: #0c986b; }
 .status.rejected { color: #b63743; background: var(--red-soft); }.status.rejected::before { background: #cc4652; }
+.stage-badge { display: inline-flex; align-items: center; padding: 5px 8px; border-radius: 12px; font-size: 9px; font-weight: 800; white-space: nowrap; }
+.stage-mechanic_operational { background: var(--amber-soft); color: #965b10; }
+.stage-marine_technical { background: var(--blue-100); color: var(--blue-700); }
+.stage-logistics_ho { background: #f0ecff; color: var(--violet); }
+.stage-site_logistics { background: #e7f7f6; color: #08746e; }
+.stage-dpm_ready { background: var(--green-soft); color: var(--green); }
+.stage-rejected { background: var(--red-soft); color: var(--red); }
+.request-type.stage-marine_technical { background: var(--blue-100); color: var(--blue-700); }
+.request-type.stage-logistics_ho { background: #f0ecff; color: var(--violet); }
+.request-type.stage-site_logistics { background: #e7f7f6; color: #08746e; }
+.request-type.stage-dpm_ready { background: var(--green-soft); color: var(--green); }
+.request-type.stage-rejected { background: var(--red-soft); color: var(--red); }
 .spotlight-stack { padding: 7px 18px 9px; }
 .spotlight-stack article { min-height: 78px; border-bottom: 1px solid var(--line-soft); display: flex; align-items: center; gap: 12px; }
 .spotlight-stack article:last-child { border-bottom: 0; }
@@ -153,6 +165,15 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .spotlight-stack strong { font-size: 11px; }
 .spotlight-stack small { margin-top: 4px; color: var(--muted); font-size: 9px; }
 .spotlight-stack article > span { color: #a7b0bd; font-size: 18px; }
+.approval-route { padding: 10px 20px 16px; }
+.approval-route > div { min-height: 62px; position: relative; display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 11px; }
+.approval-route > div:not(:last-child)::after { content: ""; position: absolute; left: 16px; top: 47px; bottom: -15px; width: 2px; background: var(--line); }
+.approval-route > div > span { width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 50%; background: #f7f9fc; color: var(--muted); display: grid; place-items: center; font-size: 10px; font-weight: 850; }
+.approval-route > div.current-role > span { border-color: var(--blue-600); background: var(--blue-600); color: white; box-shadow: 0 0 0 4px var(--blue-100); }
+.approval-route strong, .approval-route small { display: block; }
+.approval-route strong { font-size: 11px; }
+.approval-route small { margin-top: 3px; color: var(--muted); font-size: 9px; }
+.approval-route .current-role strong { color: var(--blue-700); }
 
 .request-form { display: grid; gap: 18px; }
 .form-panel { padding: 27px 30px 30px; }
@@ -248,7 +269,13 @@ input:focus, select:focus, textarea:focus { border-color: #6c9cf1; box-shadow: 0
 .filter-tabs { margin-bottom: 18px; border-bottom: 1px solid var(--line); display: flex; gap: 24px; }
 .filter-tabs button { padding: 0 2px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 11px; font-weight: 750; }
 .filter-tabs button.active { color: var(--blue-700); border-bottom-color: var(--blue-600); }
-.purchasing-list { display: grid; gap: 16px; }
+.role-context { min-height: 68px; margin-bottom: 18px; padding: 12px 16px; border: 1px solid #cfe0fb; border-radius: 11px; background: var(--blue-50); display: flex; align-items: center; gap: 11px; }
+.role-context > span { flex: 0 0 auto; width: 38px; height: 38px; border-radius: 10px; background: var(--blue-700); color: white; display: grid; place-items: center; font-size: 11px; font-weight: 850; }
+.role-context strong, .role-context small { display: block; }
+.role-context strong { font-size: 11px; }
+.role-context small { margin-top: 2px; color: var(--blue-700); font-size: 9px; }
+.role-context p { margin: 0 0 0 auto; color: var(--muted); font-size: 10px; }
+.technical-approval-list { display: grid; gap: 16px; }
 .purchase-ticket { overflow: hidden; }
 .ticket-head { min-height: 54px; padding: 0 20px; border-bottom: 1px solid var(--line-soft); display: flex; align-items: center; justify-content: space-between; }
 .ticket-head > div { display: flex; align-items: center; gap: 8px; }
@@ -294,6 +321,16 @@ input:focus, select:focus, textarea:focus { border-color: #6c9cf1; box-shadow: 0
 .batch-source small, .batch-source strong { display: block; }
 .batch-source small { color: var(--muted); font-size: 8px; }
 .batch-source strong { margin-top: 3px; font-size: 10px; }
+.approval-progress { padding: 16px 24px; border-bottom: 1px solid var(--line-soft); background: #fbfcfe; display: grid; grid-template-columns: repeat(5, 1fr); }
+.approval-progress > div { position: relative; display: grid; justify-items: center; gap: 7px; color: var(--subtle); }
+.approval-progress > div:not(:last-child)::after { content: ""; position: absolute; z-index: 0; left: calc(50% + 15px); right: calc(-50% + 15px); top: 13px; height: 2px; background: var(--line); }
+.approval-progress > div.complete:not(:last-child)::after { background: var(--green); }
+.approval-progress > div > span { position: relative; z-index: 1; width: 28px; height: 28px; border: 2px solid var(--line); border-radius: 50%; background: white; display: grid; place-items: center; font-size: 9px; font-weight: 850; }
+.approval-progress > div.complete > span { border-color: var(--green); background: var(--green); color: white; }
+.approval-progress > div.current > span { border-color: var(--blue-600); color: var(--blue-700); box-shadow: 0 0 0 4px var(--blue-100); }
+.approval-progress > div.current small { color: var(--blue-700); font-weight: 800; }
+.approval-progress small { font-size: 8px; text-align: center; }
+.approval-progress.is-rejected { border-left: 4px solid var(--red); background: var(--red-soft); }
 .batch-table { min-width: 900px; }
 .batch-table td { padding: 11px 16px; border-bottom: 1px solid var(--line-soft); color: var(--text); font-size: 10px; vertical-align: middle; }
 .batch-table tbody tr:hover { background: #fafcff; }
@@ -372,6 +409,11 @@ input:focus, select:focus, textarea:focus { border-color: #6c9cf1; box-shadow: 0
   .request-row { grid-template-columns: 38px 1fr; padding: 10px 0; }
   .request-meta { grid-column: 2; display: flex; align-items: center; gap: 8px; text-align: left; }
   .request-meta small { margin: 0; }
+  .request-meta, .role-context { flex-wrap: wrap; }
+  .role-context { align-items: flex-start; }
+  .role-context p { width: 100%; margin: 0; }
+  .approval-progress { padding: 14px 9px; }
+  .approval-progress small { font-size: 7px; }
   .form-panel { padding: 22px 17px; }
   .order-type-grid, .new-item-grid, .details-grid { grid-template-columns: 1fr; }
   .full-field { grid-column: auto; }
