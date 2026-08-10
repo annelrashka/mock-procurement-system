@@ -13,10 +13,15 @@ test("ships the Nautica Procure application shell", async () => {
   assert.match(app, /Approval queue/);
   assert.match(app, /localStorage/);
   assert.match(app, /dummyCatalog/);
-  assert.match(app, /MJM\/004\/07\/26/);
   assert.match(app, /LCT BERLY/);
-  assert.match(app, /210-H03-004/);
-  assert.match(app, /G210-10-600/);
+  assert.match(app, /726650-22502/);
+  assert.match(app, /126634-13212/);
+  assert.match(app, /126650-01334/);
+  assert.match(app, /129900-02340/);
+  assert.match(app, /Work service/);
+  assert.match(app, /Deck request/);
+  assert.match(app, /Machinery part/);
+  assert.doesNotMatch(app, /MJM\/004\/07\/26|210-H03-004|Zichai/);
   assert.match(app, /BulkRequestCard/);
   assert.match(app, /catalog-table/);
   assert.match(css, /--navy-950:\s*#07182f/);

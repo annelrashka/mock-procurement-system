@@ -1,6 +1,10 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import gasketCylinderImage from "./img/gasket_cilinder.jpeg";
+import gasketManifoldImage from "./img/gasket_manifold.jpeg";
+import mainBearingImage from "./img/main_bearing.jpeg";
+import pistonImage from "./img/piston.jpeg";
 
 type Variant = {
   id: number;
@@ -46,6 +50,7 @@ type PurchaseRequest = {
 
 type View = "overview" | "request" | "catalog" | "purchasing";
 type OrderType = "NEW" | "REPEAT";
+type ItemKind = "SERVICE" | "DECK" | "MACHINERY";
 
 type RequestGroup = {
   code: string;
@@ -65,7 +70,10 @@ type ShowcaseData = {
 type NewRequestPayload = {
   vesselName: FormDataEntryValue | null;
   orderType: OrderType;
+  itemKind: ItemKind;
   variantId: number | "" | null;
+  repeatItemName: FormDataEntryValue | null;
+  itemDetail: FormDataEntryValue | null;
   newItemName: FormDataEntryValue | null;
   contactPerson: FormDataEntryValue | null;
   contactPhone: FormDataEntryValue | null;
@@ -85,163 +93,42 @@ type ConversionPayload = {
   imageUrl: FormDataEntryValue | null;
 };
 
-const SHOWCASE_STORAGE_KEY = "nautica-procure-showcase-v4";
-const DEFAULT_PART_IMAGE = "https://images.unsplash.com/photo-1504917595217-d4dc5ebe6122?auto=format&fit=crop&w=900&q=82";
+const SHOWCASE_STORAGE_KEY = "nautica-procure-showcase-v5";
+const DEFAULT_PART_IMAGE = pistonImage.src;
 
-const scannedRequisitionLines = [
-  { itemName: "Intake Valve", partNumber: "210-H03-004", dimensions: "Maker drawing", quantity: 4, unit: "pcs" },
-  { itemName: "Exhaust Valve", partNumber: "210-H03-025", dimensions: "Maker drawing", quantity: 4, unit: "pcs" },
-  { itemName: "Cone Piece of Split Valve", partNumber: "210-03-009", dimensions: "Maker drawing", quantity: 24, unit: "pcs" },
-  { itemName: "Cylinder Head Copper Shim", partNumber: "210-01-037", dimensions: "Maker drawing", quantity: 8, unit: "pcs" },
-  { itemName: "Collar", partNumber: "GB/T 895.2-1986", dimensions: "Ø 25 mm", quantity: 24, unit: "pcs" },
-  { itemName: "Valve Oil Seal", partNumber: "210-03-400", dimensions: "Maker drawing", quantity: 24, unit: "pcs" },
-  { itemName: "Sealing Gasket", partNumber: "210-03-0208", dimensions: "Maker drawing", quantity: 12, unit: "pcs" },
-  { itemName: "Intake Valve Seat", partNumber: "210-03-002A", dimensions: "Maker drawing", quantity: 24, unit: "pcs" },
-  { itemName: "Exhaust Valve Seat", partNumber: "210-H03-002A", dimensions: "Maker drawing", quantity: 24, unit: "pcs" },
-  { itemName: "O-Ring Cooling Cylinder Head", partNumber: "GB/T 3452.1-2005", dimensions: "112 × 5.3 mm", quantity: 12, unit: "pcs" },
-  { itemName: "O-Ring Coupling Valve", partNumber: "GB/T 3452.1-2005", dimensions: "23.6 × 3.55 mm", quantity: 24, unit: "pcs" },
-  { itemName: "O-Ring Dexel", partNumber: "GB/T 3452.1-2005", dimensions: "300 × 7 mm", quantity: 12, unit: "pcs" },
-  { itemName: "Upper Main Bearing", partNumber: "210-01-050", dimensions: "Maker drawing", quantity: 8, unit: "pcs", remark: "For steel crankshaft" },
-  { itemName: "Under Main Bearing", partNumber: "210-001-051", dimensions: "Maker drawing", quantity: 8, unit: "pcs", remark: "For steel crankshaft" },
-  { itemName: "Rear End Upper Main Bearing", partNumber: "210-01-052", dimensions: "Maker drawing", quantity: 4, unit: "pcs", remark: "For steel crankshaft" },
-  { itemName: "Rear End Under Main Bearing", partNumber: "210-01-053", dimensions: "Maker drawing", quantity: 4, unit: "pcs", remark: "For steel crankshaft" },
-  { itemName: "Nozzle Injector", partNumber: "L23-1101000", dimensions: "Maker drawing", quantity: 12, unit: "pcs" },
-  { itemName: "Injector Body", partNumber: "6133.100.200", dimensions: "Maker drawing", quantity: 2, unit: "set" },
-  { itemName: "O-Ring Injector", partNumber: "GB/T 3452.1-2005", dimensions: "63 × 3.55 mm", quantity: 12, unit: "pcs" },
-  { itemName: "Sealing Gasket Injector", partNumber: "210-52-002", dimensions: "Maker drawing", quantity: 15, unit: "pcs" },
-  { itemName: "Pin Injector", partNumber: "210-52-012", dimensions: "Maker drawing", quantity: 15, unit: "pcs" },
-  { itemName: "Packing Washer Exhaust", partNumber: "210-53-010A", dimensions: "Maker drawing", quantity: 12, unit: "pcs" },
-  { itemName: "Gasket Assy for Cylinder Exhaust", partNumber: "210-10-1100", dimensions: "Maker drawing", quantity: 12, unit: "pcs" },
-  { itemName: "Gasket Assy for Fore End Turbocharger", partNumber: "G210-10-600", dimensions: "Maker drawing", quantity: 12, unit: "pcs" },
-  { itemName: "Lower Bearing (Metal Jalan)", partNumber: "210-00-004A", dimensions: "Maker drawing", quantity: 5, unit: "pcs" },
-  { itemName: "Upper Bearing (Metal Jalan)", partNumber: "210-00-003", dimensions: "Maker drawing", quantity: 5, unit: "pcs" },
-  { itemName: "Piston Body", partNumber: "210-05-001", dimensions: "Maker drawing", quantity: 6, unit: "pcs" },
-  { itemName: "Piston Pin", partNumber: "210-05-006", dimensions: "Maker drawing", quantity: 6, unit: "pcs" },
-] as const;
-
-const enginePartImages = [
-  "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=82",
-  "https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=900&q=82",
-  "https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=900&q=82",
-  DEFAULT_PART_IMAGE,
+const dummyCatalog: CatalogItem[] = [
+  { id: 1, itemCode: "ENG-YM-001", itemName: "Ring Piston", category: "Machinery Parts", variants: [{ id: 101, brand: "Yanmar", partNumber: "726650-22502", dimensions: "Engine type 6 HAL-N", specifications: "Piston ring set for Yanmar 6 HAL-N", imageUrl: pistonImage.src, unit: "set" }] },
+  { id: 2, itemCode: "ENG-YM-002", itemName: "Gasket Manifold Exhaust", category: "Machinery Parts", variants: [{ id: 201, brand: "Yanmar", partNumber: "126634-13212", dimensions: "Engine type 6 HAL-N", specifications: "Exhaust manifold gasket for Yanmar 6 HAL-N", imageUrl: gasketManifoldImage.src, unit: "pcs" }] },
+  { id: 3, itemCode: "ENG-YM-003", itemName: "Gasket Cylinder Head", category: "Machinery Parts", variants: [{ id: 301, brand: "Yanmar", partNumber: "126650-01334", dimensions: "Engine type 6 HAL-N", specifications: "Cylinder head gasket for Yanmar 6 HAL-N", imageUrl: gasketCylinderImage.src, unit: "pcs" }] },
+  { id: 4, itemCode: "ENG-YM-004", itemName: "Main Bearing 0.25", category: "Machinery Parts", variants: [{ id: 401, brand: "Yanmar", partNumber: "129900-02340", dimensions: "Engine type 6 HAL-N · 0.25 undersize", specifications: "Main bearing for Yanmar 6 HAL-N", imageUrl: mainBearingImage.src, unit: "set" }] },
 ];
 
-const scannedCatalog: CatalogItem[] = scannedRequisitionLines.map((line, index) => ({
-  id: 101 + index,
-  itemCode: `ENG-${String(101 + index).padStart(3, "0")}`,
-  itemName: line.itemName,
-  category: "Engine & Propulsion",
-  variants: [{
-    id: 1001 + index,
-    brand: "Zichai",
-    partNumber: line.partNumber,
-    dimensions: line.dimensions,
-    specifications: `For Zichai 6210-series main engine${"remark" in line ? ` · ${line.remark}` : ""}`,
-    imageUrl: enginePartImages[index % enginePartImages.length],
-    unit: line.unit,
-  }],
-}));
-
-const baseCatalog: CatalogItem[] = [
-  {
-    id: 1,
-    itemCode: "ENG-001",
-    itemName: "Impeller Water Pump",
-    category: "Engine & Propulsion",
-    variants: [
-      { id: 101, brand: "Jabsco", partNumber: "6730-0001", dimensions: "Ø 51 mm × 22 mm", specifications: "6 blades, neoprene, brass hub", imageUrl: "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
-      { id: 102, brand: "Johnson", partNumber: "09-1027B", dimensions: "Ø 57 mm × 31.5 mm", specifications: "12 blades, neoprene, spline drive", imageUrl: "https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
-    ],
-  },
-  {
-    id: 2,
-    itemCode: "ENG-002",
-    itemName: "Main Engine Oil Filter",
-    category: "Engine & Propulsion",
-    variants: [
-      { id: 201, brand: "Caterpillar", partNumber: "1R-0716", dimensions: "H 230 mm × OD 110 mm", specifications: "Advanced efficiency engine oil filter", imageUrl: "https://images.unsplash.com/photo-1632823471565-1ecdf5c6d7f1?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
-      { id: 202, brand: "Donaldson", partNumber: "P554005", dimensions: "H 260 mm × OD 118 mm", specifications: "Full-flow lube filter, spin-on", imageUrl: "https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
-    ],
-  },
-  {
-    id: 3,
-    itemCode: "FUE-001",
-    itemName: "Fuel Filter Water Separator",
-    category: "Fuel System",
-    variants: [
-      { id: 301, brand: "Racor", partNumber: "R90T", dimensions: "H 290 mm × OD 120 mm", specifications: "10 micron, spin-on fuel/water separator", imageUrl: "https://images.unsplash.com/photo-1625047509248-ec889cbff17f?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
-      { id: 302, brand: "Fleetguard", partNumber: "FS1000", dimensions: "H 248 mm × OD 94 mm", specifications: "Fuel/water separator, 10 micron", imageUrl: "https://images.unsplash.com/photo-1513828583688-c52646db42da?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
-    ],
-  },
-  {
-    id: 4,
-    itemCode: "ENG-014",
-    itemName: "V-Belt Alternator",
-    category: "Engine & Propulsion",
-    variants: [
-      { id: 401, brand: "Mitsuboshi", partNumber: "A-42", dimensions: "Top width 13 mm × L 1,067 mm", specifications: "Wrapped classical V-belt, heat resistant", imageUrl: "https://images.unsplash.com/photo-1621905252472-943afaa20e20?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
-      { id: 402, brand: "Bando", partNumber: "RAF-2420", dimensions: "Width 12.5 mm × L 1,060 mm", specifications: "Raw-edge cogged belt", imageUrl: "https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
-    ],
-  },
-  {
-    id: 5,
-    itemCode: "ELC-007",
-    itemName: "Navigation Light LED",
-    category: "Electrical",
-    variants: [
-      { id: 501, brand: "Aqua Signal", partNumber: "AS-34-STBD", dimensions: "Ø 90 mm × H 105 mm", specifications: "Starboard green, 12/24 VDC, IP67", imageUrl: "https://images.unsplash.com/photo-1500930287596-c1ecaa373bb2?auto=format&fit=crop&w=900&q=82", unit: "pcs" },
-    ],
-  },
-  {
-    id: 6,
-    itemCode: "SAF-003",
-    itemName: "Portable Fire Extinguisher",
-    category: "Safety Equipment",
-    variants: [
-      { id: 601, brand: "Servvo", partNumber: "DCP-6KG", dimensions: "H 520 mm × Ø 160 mm", specifications: "ABC dry chemical powder, 6 kg, marine bracket", imageUrl: "https://images.unsplash.com/photo-1603398938378-e54eab446dde?auto=format&fit=crop&w=900&q=82", unit: "unit" },
-    ],
-  },
-];
-
-const dummyCatalog: CatalogItem[] = [...scannedCatalog, ...baseCatalog];
-
-const scannedRequests: PurchaseRequest[] = scannedRequisitionLines.map((line, index) => ({
-  id: 101 + index,
-  request_code: "MJM/004/07/26",
+const dummyRequests: PurchaseRequest[] = dummyCatalog.map((item, index) => ({
+  id: index + 1,
+  request_code: "REQ-YANMAR-6HALN",
   vessel_name: "LCT BERLY",
   order_type: "REPEAT",
-  variant_id: 1001 + index,
+  variant_id: item.variants[0].id,
   new_item_name: null,
   contact_person: null,
   contact_phone: null,
-  notes: `Engine department · Jakarta area · Scanned requisition line ${index + 1}.${"remark" in line ? ` ${line.remark}.` : ""}`,
-  quantity: line.quantity,
+  notes: "Machinery spare-part reference provided by the vessel team.",
+  quantity: 1,
   needed_by: null,
-  priority: "URGENT",
+  priority: "NORMAL",
   status: "PENDING",
-  created_at: "2026-07-27T09:00:00+07:00",
-  item_name: line.itemName,
-  item_code: `ENG-${String(101 + index).padStart(3, "0")}`,
-  brand: "Zichai",
-  part_number: line.partNumber,
-  image_url: enginePartImages[index % enginePartImages.length],
-  dimensions: line.dimensions,
-  unit: line.unit,
+  created_at: "2026-08-10T09:00:00+07:00",
+  item_name: item.itemName,
+  item_code: item.itemCode,
+  brand: item.variants[0].brand,
+  part_number: item.variants[0].partNumber,
+  image_url: item.variants[0].imageUrl,
+  dimensions: item.variants[0].dimensions,
+  unit: item.variants[0].unit,
 }));
 
-const dummyRequests: PurchaseRequest[] = [
-  ...scannedRequests,
-  { id: 1, request_code: "PR-260809-A1B2", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 101, new_item_name: null, contact_person: null, contact_phone: null, notes: "Replacement scheduled for the next docking period.", quantity: 2, needed_by: "2026-08-16", priority: "NORMAL", status: "PENDING", created_at: "2026-08-09T08:15:00+07:00", item_name: "Impeller Water Pump", item_code: "ENG-001", brand: "Jabsco", part_number: "6730-0001", image_url: baseCatalog[0].variants[0].imageUrl, dimensions: "Ø 51 mm × 22 mm", unit: "pcs" },
-  { id: 2, request_code: "PR-260808-C3D4", vessel_name: "KM Samudra Jaya", order_type: "NEW", variant_id: null, new_item_name: "Main Engine Sea Water Pump", contact_person: "Budi Santoso / Chief Engineer", contact_phone: "+62 812 4400 8821", notes: "The mechanical seal is leaking. A nameplate photo is available.", quantity: 1, needed_by: "2026-08-12", priority: "URGENT", status: "COORDINATING", created_at: "2026-08-08T14:30:00+07:00", item_name: null, item_code: null, brand: null, part_number: null, image_url: null, dimensions: null },
-  { id: 3, request_code: "PR-260807-E5F6", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 201, new_item_name: null, contact_person: null, contact_phone: null, notes: "Stock for the 1,000-hour service.", quantity: 4, needed_by: "2026-08-18", priority: "NORMAL", status: "APPROVED", created_at: "2026-08-07T10:00:00+07:00", item_name: "Main Engine Oil Filter", item_code: "ENG-002", brand: "Caterpillar", part_number: "1R-0716", image_url: baseCatalog[1].variants[0].imageUrl, dimensions: "H 230 mm × OD 110 mm", unit: "pcs" },
-  { id: 4, request_code: "PR-260806-G7H8", vessel_name: "KM Nusantara 05", order_type: "REPEAT", variant_id: 301, new_item_name: null, contact_person: null, contact_phone: null, notes: "Water was found in the existing filter bowl.", quantity: 6, needed_by: "2026-08-15", priority: "URGENT", status: "PENDING", created_at: "2026-08-06T09:20:00+07:00", item_name: "Fuel Filter Water Separator", item_code: "FUE-001", brand: "Racor", part_number: "R90T", image_url: baseCatalog[2].variants[0].imageUrl, dimensions: "H 290 mm × OD 120 mm", unit: "pcs" },
-  { id: 5, request_code: "PR-260805-J9K2", vessel_name: "KM Samudra Jaya", order_type: "NEW", variant_id: null, new_item_name: "Gearbox Pressure Gauge", contact_person: "Dimas / Second Engineer", contact_phone: "+62 813 7781 2045", notes: "The old gauge range is unreadable. Please confirm the thread connection.", quantity: 2, needed_by: "2026-08-20", priority: "NORMAL", status: "COORDINATING", created_at: "2026-08-05T16:45:00+07:00", item_name: null, item_code: null, brand: null, part_number: null, image_url: null, dimensions: null },
-  { id: 6, request_code: "PR-260804-L3M4", vessel_name: "KM Bahari 01", order_type: "REPEAT", variant_id: 501, new_item_name: null, contact_person: null, contact_phone: null, notes: "The starboard light is dim and the housing is cracked.", quantity: 1, needed_by: "2026-08-11", priority: "NORMAL", status: "APPROVED", created_at: "2026-08-04T11:10:00+07:00", item_name: "Navigation Light LED", item_code: "ELC-007", brand: "Aqua Signal", part_number: "AS-34-STBD", image_url: baseCatalog[4].variants[0].imageUrl, dimensions: "Ø 90 mm × H 105 mm", unit: "pcs" },
-  { id: 7, request_code: "PR-260802-N5P6", vessel_name: "KM Nusantara 05", order_type: "REPEAT", variant_id: 601, new_item_name: null, contact_person: null, contact_phone: null, notes: "Replace units that have passed their inspection date.", quantity: 3, needed_by: "2026-08-09", priority: "NORMAL", status: "REJECTED", created_at: "2026-08-02T13:00:00+07:00", item_name: "Portable Fire Extinguisher", item_code: "SAF-003", brand: "Servvo", part_number: "DCP-6KG", image_url: baseCatalog[5].variants[0].imageUrl, dimensions: "H 520 mm × Ø 160 mm", unit: "unit" },
-];
-
 function freshDummyData(): ShowcaseData {
-  return JSON.parse(JSON.stringify({ version: 4, catalog: dummyCatalog, requests: dummyRequests })) as ShowcaseData;
+  return JSON.parse(JSON.stringify({ version: 5, catalog: dummyCatalog, requests: dummyRequests })) as ShowcaseData;
 }
 
 function readShowcaseData(): ShowcaseData {
@@ -252,7 +139,7 @@ function readShowcaseData(): ShowcaseData {
     return seeded;
   }
   const parsed = JSON.parse(stored) as ShowcaseData;
-  if (parsed.version !== 4 || !Array.isArray(parsed.catalog) || !Array.isArray(parsed.requests)) {
+  if (parsed.version !== 5 || !Array.isArray(parsed.catalog) || !Array.isArray(parsed.requests)) {
     const seeded = freshDummyData();
     window.localStorage.setItem(SHOWCASE_STORAGE_KEY, JSON.stringify(seeded));
     return seeded;
@@ -271,6 +158,10 @@ function cleanLocalValue(value: FormDataEntryValue | null) {
 function createLocalRequest(payload: NewRequestPayload) {
   const data = readShowcaseData();
   const variant = data.catalog.flatMap((item) => item.variants.map((entry) => ({ item, entry }))).find(({ entry }) => entry.id === payload.variantId);
+  const isMachinery = payload.orderType === "REPEAT" && payload.itemKind === "MACHINERY";
+  const repeatItemName = isMachinery ? variant?.item.itemName ?? "" : cleanLocalValue(payload.repeatItemName);
+  if (payload.orderType === "REPEAT" && !repeatItemName) throw new Error("Select or enter the required item.");
+  if (isMachinery && !variant) throw new Error("Select a verified machinery part.");
   const now = new Date();
   const id = Math.max(0, ...data.requests.map((entry) => entry.id)) + 1;
   const code = `PR-${now.toISOString().slice(2, 10).replaceAll("-", "")}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
@@ -279,7 +170,7 @@ function createLocalRequest(payload: NewRequestPayload) {
     request_code: code,
     vessel_name: cleanLocalValue(payload.vesselName),
     order_type: payload.orderType,
-    variant_id: payload.orderType === "REPEAT" ? Number(payload.variantId) : null,
+    variant_id: isMachinery ? Number(payload.variantId) : null,
     new_item_name: payload.orderType === "NEW" ? cleanLocalValue(payload.newItemName) : null,
     contact_person: payload.orderType === "NEW" ? cleanLocalValue(payload.contactPerson) : null,
     contact_phone: payload.orderType === "NEW" ? cleanLocalValue(payload.contactPhone) : null,
@@ -289,13 +180,13 @@ function createLocalRequest(payload: NewRequestPayload) {
     priority: payload.priority === "URGENT" ? "URGENT" : "NORMAL",
     status: payload.orderType === "NEW" ? "COORDINATING" : "PENDING",
     created_at: now.toISOString(),
-    item_name: variant?.item.itemName ?? null,
-    item_code: variant?.item.itemCode ?? null,
-    brand: variant?.entry.brand ?? null,
-    part_number: variant?.entry.partNumber ?? null,
-    image_url: variant?.entry.imageUrl ?? null,
-    dimensions: variant?.entry.dimensions ?? null,
-    unit: variant?.entry.unit ?? "pcs",
+    item_name: payload.orderType === "REPEAT" ? repeatItemName : null,
+    item_code: isMachinery ? variant?.item.itemCode ?? null : null,
+    brand: isMachinery ? variant?.entry.brand ?? null : payload.itemKind === "SERVICE" ? "Work service" : payload.itemKind === "DECK" ? "Deck request" : null,
+    part_number: isMachinery ? variant?.entry.partNumber ?? null : null,
+    image_url: isMachinery ? variant?.entry.imageUrl ?? null : null,
+    dimensions: isMachinery ? variant?.entry.dimensions ?? null : cleanLocalValue(payload.itemDetail) || null,
+    unit: isMachinery ? variant?.entry.unit ?? "pcs" : payload.itemKind === "SERVICE" ? "job" : "unit",
   };
   data.requests.unshift(created);
   writeShowcaseData(data);
@@ -539,10 +430,10 @@ function Overview({ requests, catalog, onNavigate }: { requests: PurchaseRequest
     />
 
     <section className="hero-panel">
-      <div className="hero-copy"><span className="mini-label">LCT BERLY · URGENT</span><h2>One requisition, 28 engine spare-part lines</h2><p>MJM/004/07/26 is grouped into a single review so Purchasing can validate the complete vessel requirement without losing line-item detail.</p></div>
+      <div className="hero-copy"><span className="mini-label">SMART REQUEST ROUTING</span><h2>The right information for every vessel requirement</h2><p>Work services use a scope, deck supplies use practical specifications, and machinery parts use verified maker and part-number data.</p></div>
       <div className="hero-actions">
-        <button type="button" onClick={() => onNavigate("purchasing")}><span className="action-icon repeat">✓</span><div><strong>Review requisition</strong><small>Validate all 28 lines together</small></div><b>→</b></button>
-        <button type="button" onClick={() => onNavigate("catalog")}><span className="action-icon new">⌕</span><div><strong>Find a verified part</strong><small>Search maker and part number</small></div><b>→</b></button>
+        <button type="button" onClick={() => onNavigate("request")}><span className="action-icon repeat">＋</span><div><strong>Create requirement</strong><small>Choose service, deck, or machinery</small></div><b>→</b></button>
+        <button type="button" onClick={() => onNavigate("catalog")}><span className="action-icon new">⌕</span><div><strong>View Yanmar parts</strong><small>Four verified 6 HAL-N references</small></div><b>→</b></button>
       </div>
     </section>
 
@@ -581,7 +472,7 @@ function EmptyRequests({ onCreate }: { onCreate: () => void }) {
 
 function RequestRow({ group }: { group: RequestGroup }) {
   const first = group.requests[0];
-  const title = group.requests.length > 1 ? `${group.requests.length} engine spare-part lines` : first.order_type === "NEW" ? first.new_item_name : first.item_name;
+  const title = group.requests.length > 1 ? `${group.requests.length} machinery-part lines` : first.order_type === "NEW" ? first.new_item_name : first.item_name;
   return <article className="request-row">
     <div className={`request-type ${first.order_type === "NEW" ? "new" : "repeat"}`}>{group.requests.length > 1 ? group.requests.length : first.order_type === "NEW" ? "+" : "↻"}</div>
     <div className="request-main"><strong>{title}</strong><small>{group.code} · {group.vesselName}</small></div>
@@ -591,6 +482,7 @@ function RequestRow({ group }: { group: RequestGroup }) {
 
 function RequestForm({ catalog, onSubmitted }: { catalog: CatalogItem[]; onSubmitted: (message: string) => void }) {
   const [orderType, setOrderType] = useState<OrderType>("REPEAT");
+  const [itemKind, setItemKind] = useState<ItemKind>("MACHINERY");
   const [itemId, setItemId] = useState<number | "">(catalog[0]?.id ?? "");
   const [variantId, setVariantId] = useState<number | "">(catalog[0]?.variants[0]?.id ?? "");
   const [submitting, setSubmitting] = useState(false);
@@ -614,7 +506,10 @@ function RequestForm({ catalog, onSubmitted }: { catalog: CatalogItem[]; onSubmi
     const payload = {
       vesselName: data.get("vesselName"),
       orderType,
-      variantId: orderType === "REPEAT" ? variantId : null,
+      itemKind,
+      variantId: orderType === "REPEAT" && itemKind === "MACHINERY" ? variantId : null,
+      repeatItemName: data.get("repeatItemName"),
+      itemDetail: data.get("itemDetail"),
       newItemName: data.get("newItemName"),
       contactPerson: data.get("contactPerson"),
       contactPhone: data.get("contactPhone"),
@@ -640,7 +535,7 @@ function RequestForm({ catalog, onSubmitted }: { catalog: CatalogItem[]; onSubmi
         <div className="section-heading"><span>1</span><div><h2>Select the order type</h2><p>The next steps will adapt to your selection.</p></div></div>
         <div className="order-type-grid" role="group" aria-label="Order type">
           <button type="button" aria-pressed={orderType === "REPEAT"} className={orderType === "REPEAT" ? "selected" : ""} onClick={() => setOrderType("REPEAT")}>
-            <span className="radio-ring"><i /></span><div className="choice-icon">↻</div><strong>Repeat order</strong><p>The part is already available and verified in the master catalog.</p><small>Faster process</small>
+            <span className="radio-ring"><i /></span><div className="choice-icon">↻</div><strong>Repeat order</strong><p>Select a recurring service, deck requirement, or verified machinery part.</p><small>Faster process</small>
           </button>
           <button type="button" aria-pressed={orderType === "NEW"} className={orderType === "NEW" ? "selected" : ""} onClick={() => setOrderType("NEW")}>
             <span className="radio-ring"><i /></span><div className="choice-icon orange">＋</div><strong>New item</strong><p>The part is not yet available and requires specification coordination.</p><small>Coordination required</small>
@@ -649,17 +544,32 @@ function RequestForm({ catalog, onSubmitted }: { catalog: CatalogItem[]; onSubmi
       </section>
 
       <section className="form-panel">
-        <div className="section-heading"><span>2</span><div><h2>{orderType === "REPEAT" ? "Select a catalog part" : "New item details"}</h2><p>{orderType === "REPEAT" ? "Confirm that the photo, part number, and dimensions match." : "Provide enough information for purchasing to contact the vessel PIC."}</p></div></div>
+        <div className="section-heading"><span>2</span><div><h2>{orderType === "REPEAT" ? "Select the requirement" : "New item details"}</h2><p>{orderType === "REPEAT" ? "Choose the item type first. Only machinery parts require a maker and part number." : "Provide enough information for purchasing to contact the vessel PIC."}</p></div></div>
         {orderType === "REPEAT" ? <div className="repeat-form-grid">
           <div className="fields-stack">
-            <label>Item name<select value={itemId} onChange={(event) => changeItem(event.target.value)} required>{catalog.map((item) => <option key={item.id} value={item.id}>{item.itemName}</option>)}</select></label>
-            <label>Brand & part number<select value={variantId} onChange={(event) => setVariantId(Number(event.target.value))} required>{selectedItem?.variants.map((variant) => <option key={variant.id} value={variant.id}>{variant.brand} — {variant.partNumber}</option>)}</select></label>
-            <p className="field-note"><span>i</span> Only verified parts can be selected for repeat orders.</p>
+            <label>Item type<select value={itemKind} onChange={(event) => setItemKind(event.target.value as ItemKind)} required><option value="SERVICE">Work service</option><option value="DECK">Deck request</option><option value="MACHINERY">Machinery part</option></select></label>
+            {itemKind === "SERVICE" && <>
+              <label>Item name<select name="repeatItemName" defaultValue="UT Thickness Measurement" required><option>UT Thickness Measurement</option><option>Steel Renewal / Welding</option><option>Tank Cleaning & Inspection</option><option>Machinery Overhaul Service</option><option>Other Work Service</option></select></label>
+              <label>Work scope / location<textarea name="itemDetail" rows={3} required placeholder="Example: UT measurement for port and starboard hull plating" /></label>
+              <p className="field-note"><span>i</span> Service requests use a work scope and location—no maker or part number is needed.</p>
+            </>}
+            {itemKind === "DECK" && <>
+              <label>Item name<select name="repeatItemName" defaultValue="Marine Paint" required><option>Marine Paint</option><option>Mooring Rope</option><option>Deck Consumables</option><option>Safety Signage</option><option>Other Deck Requirement</option></select></label>
+              <label>Color / specification<input name="itemDetail" required placeholder="Example: International Red, 20-litre pail" /></label>
+              <p className="field-note"><span>i</span> Deck requests focus on color, grade, size, packaging, and required quantity.</p>
+            </>}
+            {itemKind === "MACHINERY" && <>
+              <label>Item name<select value={itemId} onChange={(event) => changeItem(event.target.value)} required>{catalog.map((item) => <option key={item.id} value={item.id}>{item.itemName}</option>)}</select></label>
+              <label>Maker & part number<select value={variantId} onChange={(event) => setVariantId(Number(event.target.value))} required>{selectedItem?.variants.map((variant) => <option key={variant.id} value={variant.id}>{variant.brand} — {variant.partNumber}</option>)}</select></label>
+              <p className="field-note"><span>i</span> Confirm the engine type, photo, maker, and part number before submitting.</p>
+            </>}
           </div>
-          {selectedVariant && <article className="variant-preview">
+          {itemKind === "MACHINERY" && selectedVariant && <article className="variant-preview">
             <div className="preview-image" style={{ backgroundImage: `url(${selectedVariant.imageUrl})` }}><span>Reference photo</span></div>
-            <div className="preview-copy"><small>{selectedItem?.itemCode}</small><h3>{selectedItem?.itemName}</h3><div><span>Brand<strong>{selectedVariant.brand}</strong></span><span>Part number<strong>{selectedVariant.partNumber}</strong></span><span>Dimensions<strong>{selectedVariant.dimensions}</strong></span><span>Unit<strong>{selectedVariant.unit}</strong></span></div><p>✓ Specifications verified by purchasing</p></div>
+            <div className="preview-copy"><small>{selectedItem?.itemCode}</small><h3>{selectedItem?.itemName}</h3><div><span>Maker<strong>{selectedVariant.brand}</strong></span><span>Part number<strong>{selectedVariant.partNumber}</strong></span><span>Application<strong>{selectedVariant.dimensions}</strong></span><span>Unit<strong>{selectedVariant.unit}</strong></span></div><p>✓ Specifications verified by purchasing</p></div>
           </article>}
+          {itemKind === "SERVICE" && <article className="requirement-preview service-preview"><span className="requirement-preview-icon">UT</span><div><small>WORK SERVICE</small><h3>Scope-driven requirement</h3><p>Purchasing will coordinate the work location, vessel schedule, service provider, and required report or certificate.</p><ul><li>No maker required</li><li>No part number required</li><li>Quantity is recorded as jobs</li></ul></div></article>}
+          {itemKind === "DECK" && <article className="requirement-preview deck-preview"><span className="requirement-preview-icon">DE</span><div><small>DECK REQUEST</small><h3>Specification-driven supply</h3><p>Describe the practical requirement using color, material grade, size, packaging, or other visible specifications.</p><ul><li>No part number required</li><li>Color and size are prioritized</li><li>Quantity remains mandatory</li></ul></div></article>}
         </div> : <div className="new-item-grid">
           <label className="full-field">Item name / description<input name="newItemName" required placeholder="Example: Main Engine Sea Water Pump" /></label>
           <label>Vessel PIC<input name="contactPerson" required placeholder="Chief Engineer / First Engineer" /></label>
@@ -672,7 +582,7 @@ function RequestForm({ catalog, onSubmitted }: { catalog: CatalogItem[]; onSubmi
         <div className="section-heading"><span>3</span><div><h2>Requirement details</h2><p>Set the quantity, required date, and priority.</p></div></div>
         <div className="details-grid">
           <label>Vessel / site name<input name="vesselName" defaultValue="LCT BERLY" required /></label>
-          <label>Quantity<input name="quantity" type="number" min="1" defaultValue="1" required /></label>
+          <label>{orderType === "REPEAT" && itemKind === "SERVICE" ? "Number of jobs" : "Quantity"}<input name="quantity" type="number" min="1" defaultValue="1" required /></label>
           <label>Required date<input name="neededBy" type="date" min={todayForInput()} defaultValue={todayForInput(7)} /></label>
           <label>Priority<select name="priority" defaultValue="NORMAL"><option value="NORMAL">Normal</option><option value="URGENT">Urgent — operations are affected</option></select></label>
           <label className="full-field">Additional notes<textarea name="notes" rows={4} placeholder="Add the installation location, fault symptoms, or other important information…" /></label>
@@ -703,7 +613,7 @@ function CatalogView({ catalog }: { catalog: CatalogItem[] }) {
       </div>
       {rows.length > 0 ? <div className="catalog-table-wrap">
         <table className="catalog-table">
-          <thead><tr><th scope="col">Part</th><th scope="col">Maker</th><th scope="col">Part / standard no.</th><th scope="col">Dimensions</th><th scope="col">Unit</th><th scope="col"><span className="sr-only">Verification</span></th></tr></thead>
+          <thead><tr><th scope="col">Part</th><th scope="col">Maker</th><th scope="col">Part / standard no.</th><th scope="col">Application / dimensions</th><th scope="col">Unit</th><th scope="col"><span className="sr-only">Verification</span></th></tr></thead>
           <tbody>{rows.map(({ item, variant }) => <tr key={variant.id}>
             <td><div className="table-part"><div className="table-thumb" style={{ backgroundImage: `url(${variant.imageUrl})` }} /><div><strong>{item.itemName}</strong><small>{item.itemCode} · {item.category}</small></div></div></td>
             <td><strong className="maker-name">{variant.brand}</strong></td>
@@ -789,8 +699,8 @@ function BulkRequestCard({ group, expanded, busy, onToggle, onUpdate }: { group:
     <div className="ticket-head"><div><span className={`status ${group.status.toLowerCase()}`}>{statusLabel[group.status]}</span>{group.priority === "URGENT" && <span className="urgent-badge">Urgent</span>}<small>{group.code}</small></div><time>{formatDate(group.createdAt)}</time></div>
     <div className="batch-overview">
       <div className="batch-icon">▤</div>
-      <div><p>ENGINE DEPARTMENT · JAKARTA</p><h2>Engine spare-parts requisition</h2><span>{group.requests.length} line items · {totalQuantity} total units · {group.vesselName}</span></div>
-      <div className="batch-source"><small>Source</small><strong>Scanned vessel form</strong></div>
+      <div><p>MACHINERY PARTS · YANMAR 6 HAL-N</p><h2>Verified engine-parts requisition</h2><span>{group.requests.length} line items · {totalQuantity} total units · {group.vesselName}</span></div>
+      <div className="batch-source"><small>Source</small><strong>Vessel reference list</strong></div>
     </div>
     <div className="batch-table-wrap">
       <table className="batch-table">
@@ -810,7 +720,7 @@ function SingleRequestCard({ request, busy, converting, onUpdate, onToggleConver
     <div className="ticket-head"><div><span className={`status ${request.status.toLowerCase()}`}>{statusLabel[request.status]}</span>{request.priority === "URGENT" && <span className="urgent-badge">Urgent</span>}<small>{request.request_code}</small></div><time>{formatDate(request.created_at)}</time></div>
     <div className="ticket-content">
       <div className={`ticket-visual ${request.order_type.toLowerCase()}`} style={request.image_url ? { backgroundImage: `url(${request.image_url})` } : undefined}><span>{request.order_type === "NEW" ? "+" : "↻"}</span></div>
-      <div className="ticket-main"><p>{request.order_type === "NEW" ? "NEW ITEM" : "REPEAT ORDER"}</p><h2>{request.order_type === "NEW" ? request.new_item_name : request.item_name}</h2>{request.order_type === "REPEAT" ? <div className="ticket-spec"><span>{request.brand}</span><strong>{request.part_number}</strong><small>{request.dimensions}</small></div> : <div className="pic-contact"><span>☎</span><div><small>Coordination PIC</small><strong>{request.contact_person} · {request.contact_phone}</strong></div></div>}<p className="ticket-note">{request.notes || "No additional notes."}</p></div>
+      <div className="ticket-main"><p>{request.order_type === "NEW" ? "NEW ITEM" : request.part_number ? "MACHINERY PART" : request.brand?.toUpperCase() ?? "KNOWN REQUIREMENT"}</p><h2>{request.order_type === "NEW" ? request.new_item_name : request.item_name}</h2>{request.order_type === "REPEAT" ? request.part_number ? <div className="ticket-spec"><span>{request.brand}</span><strong>{request.part_number}</strong><small>{request.dimensions}</small></div> : <div className="requirement-spec"><strong>{request.dimensions || "Specification not provided"}</strong><small>No maker or part number required</small></div> : <div className="pic-contact"><span>☎</span><div><small>Coordination PIC</small><strong>{request.contact_person} · {request.contact_phone}</strong></div></div>}<p className="ticket-note">{request.notes || "No additional notes."}</p></div>
       <dl className="ticket-details"><div><dt>Vessel / Site</dt><dd>{request.vessel_name}</dd></div><div><dt>Quantity</dt><dd>{request.quantity} {request.unit ?? "pcs"}</dd></div><div><dt>Required</dt><dd>{request.needed_by ? formatDate(request.needed_by) : "Not specified"}</dd></div></dl>
     </div>
     <div className="ticket-actions">
