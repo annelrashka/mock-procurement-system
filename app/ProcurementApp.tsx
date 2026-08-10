@@ -93,7 +93,7 @@ type ConversionPayload = {
   imageUrl: FormDataEntryValue | null;
 };
 
-const SHOWCASE_STORAGE_KEY = "nautica-procure-showcase-v5";
+const SHOWCASE_STORAGE_KEY = "nautica-procure-showcase-v6";
 const DEFAULT_PART_IMAGE = pistonImage.src;
 
 const dummyCatalog: CatalogItem[] = [
@@ -106,7 +106,7 @@ const dummyCatalog: CatalogItem[] = [
 const dummyRequests: PurchaseRequest[] = dummyCatalog.map((item, index) => ({
   id: index + 1,
   request_code: "REQ-YANMAR-6HALN",
-  vessel_name: "LCT BERLY",
+  vessel_name: "RITA 107",
   order_type: "REPEAT",
   variant_id: item.variants[0].id,
   new_item_name: null,
@@ -128,7 +128,7 @@ const dummyRequests: PurchaseRequest[] = dummyCatalog.map((item, index) => ({
 }));
 
 function freshDummyData(): ShowcaseData {
-  return JSON.parse(JSON.stringify({ version: 5, catalog: dummyCatalog, requests: dummyRequests })) as ShowcaseData;
+  return JSON.parse(JSON.stringify({ version: 6, catalog: dummyCatalog, requests: dummyRequests })) as ShowcaseData;
 }
 
 function readShowcaseData(): ShowcaseData {
@@ -139,7 +139,7 @@ function readShowcaseData(): ShowcaseData {
     return seeded;
   }
   const parsed = JSON.parse(stored) as ShowcaseData;
-  if (parsed.version !== 5 || !Array.isArray(parsed.catalog) || !Array.isArray(parsed.requests)) {
+  if (parsed.version !== 6 || !Array.isArray(parsed.catalog) || !Array.isArray(parsed.requests)) {
     const seeded = freshDummyData();
     window.localStorage.setItem(SHOWCASE_STORAGE_KEY, JSON.stringify(seeded));
     return seeded;
@@ -373,8 +373,8 @@ export default function ProcurementApp() {
           <div><strong>Showcase mode</strong><p>Data is stored in this browser</p><button type="button" onClick={resetDemo}>Reset demo data</button></div>
         </div>
         <div className="profile-card">
-          <div className="avatar">AR</div>
-          <div><strong>Andi Rahmat</strong><small>Chief Engineer</small></div>
+          <div className="avatar">AF</div>
+          <div><strong>Adrian Farhan</strong><small>Management Trainee</small></div>
           <span>•••</span>
         </div>
       </aside>
@@ -384,7 +384,7 @@ export default function ProcurementApp() {
       <main className="main-area">
         <header className="topbar">
           <button className="menu-button" aria-label="Open menu" onClick={() => setMobileNav(true)}>☰</button>
-          <div className="topbar-context"><div className="vessel-chip"><span className="online-dot" /> <small>Current workspace</small><strong>LCT BERLY</strong></div><span className="showcase-badge">LOCAL SHOWCASE</span></div>
+          <div className="topbar-context"><div className="vessel-chip"><span className="online-dot" /> <small>Current workspace</small><strong>RITA 107</strong></div><span className="showcase-badge">LOCAL SHOWCASE</span></div>
           <div className="top-actions">
             <div className="sync-state"><span>✓</span><div><small>Storage</small><strong>Saved locally</strong></div></div>
           </div>
@@ -431,7 +431,7 @@ function Overview({ requests, catalog, onNavigate }: { requests: PurchaseRequest
   return <>
     <PageHeading
       eyebrow="OPERATIONS OVERVIEW"
-      title="Good morning, Andi."
+      title="Good morning, Adrian."
       copy="Review vessel requirements, validate specifications, and move approved parts to purchasing."
       action={<button type="button" className="primary-button" onClick={() => onNavigate("request")}><span>＋</span>New request</button>}
     />
@@ -446,7 +446,7 @@ function Overview({ requests, catalog, onNavigate }: { requests: PurchaseRequest
 
     <section className="stats-grid" aria-label="Procurement statistics">
       <article><span className="stat-icon blue">▤</span><div><small>Active requisitions</small><strong>{openGroups.length}</strong><p>Grouped by request number</p></div></article>
-      <article><span className="stat-icon amber">!</span><div><small>Lines awaiting approval</small><strong>{pendingLines}</strong><p>Includes the LCT BERLY batch</p></div></article>
+      <article><span className="stat-icon amber">!</span><div><small>Lines awaiting approval</small><strong>{pendingLines}</strong><p>Includes the RITA 107 batch</p></div></article>
       <article><span className="stat-icon green">✓</span><div><small>Approved requisitions</small><strong>{approvedGroups}</strong><p>Ready for PO processing</p></div></article>
       <article><span className="stat-icon violet">⌁</span><div><small>Needs coordination</small><strong>{coordinatingGroups}</strong><p>Specifications still incomplete</p></div></article>
     </section>
@@ -490,6 +490,7 @@ function RequestRow({ group }: { group: RequestGroup }) {
 function RequestForm({ catalog, onSubmitted }: { catalog: CatalogItem[]; onSubmitted: (message: string) => void }) {
   const [orderType, setOrderType] = useState<OrderType>("REPEAT");
   const [itemKind, setItemKind] = useState<ItemKind>("MACHINERY");
+  const [deckItemName, setDeckItemName] = useState("Marine Paint");
   const [itemId, setItemId] = useState<number | "">(catalog[0]?.id ?? "");
   const [variantId, setVariantId] = useState<number | "">(catalog[0]?.variants[0]?.id ?? "");
   const [submitting, setSubmitting] = useState(false);
@@ -561,7 +562,8 @@ function RequestForm({ catalog, onSubmitted }: { catalog: CatalogItem[]; onSubmi
               <p className="field-note"><span>i</span> Service requests use a work scope and location—no maker or part number is needed.</p>
             </>}
             {itemKind === "DECK" && <>
-              <label>Item name<select name="repeatItemName" defaultValue="Marine Paint" required><option>Marine Paint</option><option>Mooring Rope</option><option>Deck Consumables</option><option>Safety Signage</option><option>Other Deck Requirement</option></select></label>
+              <label>Item name<select value={deckItemName} onChange={(event) => setDeckItemName(event.target.value)} required><option>Marine Paint</option><option>Mooring Rope</option><option>Deck Consumables</option><option>Safety Signage</option><option>Other Deck Requirement</option></select></label>
+              {deckItemName === "Other Deck Requirement" ? <label>Other deck item<input name="repeatItemName" required autoFocus placeholder="Enter the required deck item" /></label> : <input type="hidden" name="repeatItemName" value={deckItemName} />}
               <label>Color / specification<input name="itemDetail" required placeholder="Example: International Red, 20-litre pail" /></label>
               <p className="field-note"><span>i</span> Deck requests focus on color, grade, size, packaging, and required quantity.</p>
             </>}
@@ -588,7 +590,7 @@ function RequestForm({ catalog, onSubmitted }: { catalog: CatalogItem[]; onSubmi
       <section className="form-panel">
         <div className="section-heading"><span>3</span><div><h2>Requirement details</h2><p>Set the quantity, required date, and priority.</p></div></div>
         <div className="details-grid">
-          <label>Vessel / site name<input name="vesselName" defaultValue="LCT BERLY" required /></label>
+          <label>Vessel / site name<input name="vesselName" defaultValue="RITA 107" required /></label>
           <label>{orderType === "REPEAT" && itemKind === "SERVICE" ? "Number of jobs" : "Quantity"}<input name="quantity" type="number" min="1" defaultValue="1" required /></label>
           <label>Required date<input name="neededBy" type="date" min={todayForInput()} defaultValue={todayForInput(7)} /></label>
           <label>Priority / target lead time<select name="priority" defaultValue="NORMAL"><option value="URGENT">Urgent — 1 week</option><option value="NORMAL">Normal — 2–3 weeks</option><option value="ROUTINE">Routine — 4 weeks</option><option value="PROJECT">Request by Project</option></select></label>
