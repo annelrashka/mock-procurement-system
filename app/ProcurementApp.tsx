@@ -36,7 +36,7 @@ type PurchaseRequest = {
   notes: string;
   quantity: number;
   needed_by: string | null;
-  priority: "NORMAL" | "URGENT";
+  priority: "URGENT" | "NORMAL" | "ROUTINE" | "PROJECT";
   status: "PENDING" | "COORDINATING" | "APPROVED" | "REJECTED";
   created_at: string;
   item_name: string | null;
@@ -177,7 +177,7 @@ function createLocalRequest(payload: NewRequestPayload) {
     notes: cleanLocalValue(payload.notes),
     quantity: Math.max(1, Number(payload.quantity) || 1),
     needed_by: cleanLocalValue(payload.neededBy) || null,
-    priority: payload.priority === "URGENT" ? "URGENT" : "NORMAL",
+    priority: payload.priority === "URGENT" || payload.priority === "ROUTINE" || payload.priority === "PROJECT" ? payload.priority : "NORMAL",
     status: payload.orderType === "NEW" ? "COORDINATING" : "PENDING",
     created_at: now.toISOString(),
     item_name: payload.orderType === "REPEAT" ? repeatItemName : null,
@@ -253,6 +253,13 @@ const statusLabel = {
   REJECTED: "Rejected",
 };
 
+const priorityLabel: Record<PurchaseRequest["priority"], string> = {
+  URGENT: "Urgent · 1 week",
+  NORMAL: "Normal · 2–3 weeks",
+  ROUTINE: "Routine · 4 weeks",
+  PROJECT: "Request by Project",
+};
+
 function groupStatus(requests: PurchaseRequest[]): PurchaseRequest["status"] {
   if (requests.every((item) => item.status === "APPROVED")) return "APPROVED";
   if (requests.every((item) => item.status === "REJECTED")) return "REJECTED";
@@ -273,7 +280,7 @@ function groupRequests(requests: PurchaseRequest[]): RequestGroup[] {
     requests: lines,
     createdAt: lines[0].created_at,
     vesselName: lines[0].vessel_name,
-    priority: lines.some((item) => item.priority === "URGENT") ? "URGENT" : "NORMAL",
+    priority: [...lines].sort((a, b) => ["URGENT", "NORMAL", "ROUTINE", "PROJECT"].indexOf(a.priority) - ["URGENT", "NORMAL", "ROUTINE", "PROJECT"].indexOf(b.priority))[0]?.priority ?? "NORMAL",
     status: groupStatus(lines),
   })).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 }
@@ -584,7 +591,7 @@ function RequestForm({ catalog, onSubmitted }: { catalog: CatalogItem[]; onSubmi
           <label>Vessel / site name<input name="vesselName" defaultValue="LCT BERLY" required /></label>
           <label>{orderType === "REPEAT" && itemKind === "SERVICE" ? "Number of jobs" : "Quantity"}<input name="quantity" type="number" min="1" defaultValue="1" required /></label>
           <label>Required date<input name="neededBy" type="date" min={todayForInput()} defaultValue={todayForInput(7)} /></label>
-          <label>Priority<select name="priority" defaultValue="NORMAL"><option value="NORMAL">Normal</option><option value="URGENT">Urgent — operations are affected</option></select></label>
+          <label>Priority / target lead time<select name="priority" defaultValue="NORMAL"><option value="URGENT">Urgent — 1 week</option><option value="NORMAL">Normal — 2–3 weeks</option><option value="ROUTINE">Routine — 4 weeks</option><option value="PROJECT">Request by Project</option></select></label>
           <label className="full-field">Additional notes<textarea name="notes" rows={4} placeholder="Add the installation location, fault symptoms, or other important information…" /></label>
         </div>
       </section>
@@ -696,7 +703,7 @@ function BulkRequestCard({ group, expanded, busy, onToggle, onUpdate }: { group:
   const activeIds = group.requests.filter((item) => item.status === "PENDING" || item.status === "COORDINATING").map((item) => item.id);
   const totalQuantity = group.requests.reduce((sum, item) => sum + item.quantity, 0);
   return <article className="purchase-ticket bulk-ticket">
-    <div className="ticket-head"><div><span className={`status ${group.status.toLowerCase()}`}>{statusLabel[group.status]}</span>{group.priority === "URGENT" && <span className="urgent-badge">Urgent</span>}<small>{group.code}</small></div><time>{formatDate(group.createdAt)}</time></div>
+    <div className="ticket-head"><div><span className={`status ${group.status.toLowerCase()}`}>{statusLabel[group.status]}</span><span className={`priority-badge priority-${group.priority.toLowerCase()}`}>{priorityLabel[group.priority]}</span><small>{group.code}</small></div><time>{formatDate(group.createdAt)}</time></div>
     <div className="batch-overview">
       <div className="batch-icon">▤</div>
       <div><p>MACHINERY PARTS · YANMAR 6 HAL-N</p><h2>Verified engine-parts requisition</h2><span>{group.requests.length} line items · {totalQuantity} total units · {group.vesselName}</span></div>
@@ -717,11 +724,11 @@ function BulkRequestCard({ group, expanded, busy, onToggle, onUpdate }: { group:
 
 function SingleRequestCard({ request, busy, converting, onUpdate, onToggleConvert, onConverted }: { request: PurchaseRequest; busy: boolean; converting: boolean; onUpdate: (status: PurchaseRequest["status"]) => void; onToggleConvert: () => void; onConverted: () => void }) {
   return <article className="purchase-ticket">
-    <div className="ticket-head"><div><span className={`status ${request.status.toLowerCase()}`}>{statusLabel[request.status]}</span>{request.priority === "URGENT" && <span className="urgent-badge">Urgent</span>}<small>{request.request_code}</small></div><time>{formatDate(request.created_at)}</time></div>
+    <div className="ticket-head"><div><span className={`status ${request.status.toLowerCase()}`}>{statusLabel[request.status]}</span><span className={`priority-badge priority-${request.priority.toLowerCase()}`}>{priorityLabel[request.priority]}</span><small>{request.request_code}</small></div><time>{formatDate(request.created_at)}</time></div>
     <div className="ticket-content">
       <div className={`ticket-visual ${request.order_type.toLowerCase()}`} style={request.image_url ? { backgroundImage: `url(${request.image_url})` } : undefined}><span>{request.order_type === "NEW" ? "+" : "↻"}</span></div>
       <div className="ticket-main"><p>{request.order_type === "NEW" ? "NEW ITEM" : request.part_number ? "MACHINERY PART" : request.brand?.toUpperCase() ?? "KNOWN REQUIREMENT"}</p><h2>{request.order_type === "NEW" ? request.new_item_name : request.item_name}</h2>{request.order_type === "REPEAT" ? request.part_number ? <div className="ticket-spec"><span>{request.brand}</span><strong>{request.part_number}</strong><small>{request.dimensions}</small></div> : <div className="requirement-spec"><strong>{request.dimensions || "Specification not provided"}</strong><small>No maker or part number required</small></div> : <div className="pic-contact"><span>☎</span><div><small>Coordination PIC</small><strong>{request.contact_person} · {request.contact_phone}</strong></div></div>}<p className="ticket-note">{request.notes || "No additional notes."}</p></div>
-      <dl className="ticket-details"><div><dt>Vessel / Site</dt><dd>{request.vessel_name}</dd></div><div><dt>Quantity</dt><dd>{request.quantity} {request.unit ?? "pcs"}</dd></div><div><dt>Required</dt><dd>{request.needed_by ? formatDate(request.needed_by) : "Not specified"}</dd></div></dl>
+      <dl className="ticket-details"><div><dt>Vessel / Site</dt><dd>{request.vessel_name}</dd></div><div><dt>Quantity</dt><dd>{request.quantity} {request.unit ?? "pcs"}</dd></div><div><dt>Priority</dt><dd>{priorityLabel[request.priority]}</dd></div><div><dt>Required</dt><dd>{request.needed_by ? formatDate(request.needed_by) : "Not specified"}</dd></div></dl>
     </div>
     <div className="ticket-actions">
       {request.status !== "REJECTED" && request.status !== "APPROVED" && <button type="button" className="reject-button" disabled={busy} onClick={() => onUpdate("REJECTED")}>Reject</button>}

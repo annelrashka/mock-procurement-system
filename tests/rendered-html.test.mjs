@@ -21,6 +21,10 @@ test("ships the Nautica Procure application shell", async () => {
   assert.match(app, /Work service/);
   assert.match(app, /Deck request/);
   assert.match(app, /Machinery part/);
+  assert.match(app, /Urgent — 1 week/);
+  assert.match(app, /Normal — 2–3 weeks/);
+  assert.match(app, /Routine — 4 weeks/);
+  assert.match(app, /Request by Project/);
   assert.doesNotMatch(app, /MJM\/004\/07\/26|210-H03-004|Zichai/);
   assert.match(app, /BulkRequestCard/);
   assert.match(app, /catalog-table/);

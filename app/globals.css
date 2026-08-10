@@ -253,7 +253,11 @@ input:focus, select:focus, textarea:focus { border-color: #6c9cf1; box-shadow: 0
 .ticket-head { min-height: 54px; padding: 0 20px; border-bottom: 1px solid var(--line-soft); display: flex; align-items: center; justify-content: space-between; }
 .ticket-head > div { display: flex; align-items: center; gap: 8px; }
 .ticket-head small, .ticket-head time { color: var(--muted); font-size: 9px; }
-.urgent-badge { padding: 4px 7px; border-radius: 10px; background: var(--red-soft); color: var(--red); font-size: 8px; font-weight: 850; }
+.priority-badge { padding: 4px 7px; border-radius: 10px; font-size: 8px; font-weight: 850; white-space: nowrap; }
+.priority-urgent { background: var(--red-soft); color: var(--red); }
+.priority-normal { background: var(--blue-100); color: var(--blue-700); }
+.priority-routine { background: var(--green-soft); color: var(--green); }
+.priority-project { background: #f0ecff; color: var(--violet); }
 .ticket-content { padding: 20px; display: grid; grid-template-columns: 110px 1fr 210px; gap: 21px; }
 .ticket-visual { min-height: 112px; border-radius: 9px; background-size: cover; background-position: center; display: grid; place-items: center; overflow: hidden; position: relative; }
 .ticket-visual::after { content: ""; position: absolute; inset: 0; background: rgba(11,36,67,.15); }
